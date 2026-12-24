@@ -404,6 +404,10 @@ vulkan: NVIDIA GeForce RTX 5070 Ti (Vulkan 1.4), vsync off, shader cache …
 If that line is missing, or the log ends with an error about Vulkan, the driver is the
 problem.
 
+If the game says it can't draw on this device and a driver update doesn't help, the graphics
+chip may be too old. Intel graphics older than 6th gen (such as HD Graphics 4400) have no
+Vulkan driver for Windows, so the game can't run on them.
+
 ### "The game is not built yet"
 
 Under RecompLauncher, the game was started before its setup finished: press **Set Up** in

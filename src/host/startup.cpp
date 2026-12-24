@@ -56,6 +56,7 @@ Counter g_counters[D3_STARTUP_COUNTERS];
 std::atomic<long long> g_lastPumpMicros{0};     // when the window's messages were last handled
 std::atomic<long long> g_firstFrameMicros{-1};
 std::atomic<long long> g_keepalives{0};
+std::atomic<bool> g_ended{false};
 std::atomic<bool> g_begun{false};
 
 long long NowMicros()
@@ -102,6 +103,10 @@ void * Watchdog(void *)
     for (;;)
     {
         usleep(250000);
+        if (g_ended.load())
+        {
+            return nullptr;
+        }
         const long long now = NowMicros(), last = g_lastPumpMicros.load();
         const long long gap = now - last;
         char work[256];
@@ -234,6 +239,11 @@ extern "C" void d3_startup_keepalive(void)
         }
         d3_loading_frame(now / 1e6);
     }
+}
+
+extern "C" void d3_startup_ended(void)
+{
+    g_ended = true;
 }
 
 extern "C" void d3_startup_frame(void)

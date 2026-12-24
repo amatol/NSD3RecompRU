@@ -41,6 +41,8 @@ void d3_startup_keepalive(void);
 int d3_startup_main_thread(void);
 // A frame was shown.
 void d3_startup_frame(void);
+// The game is ending before it started (d3_window_no_graphics): the watchdog says no more. Any thread.
+void d3_startup_ended(void);
 // Everything counted by d3_startup_add so far, for each counter: how many, the microseconds
 // they took and the bytes they moved (the frame-pacing log, src/host/frame_log.cpp). Any thread.
 void d3_startup_totals(long long count[D3_STARTUP_COUNTERS], long long micros[D3_STARTUP_COUNTERS],
