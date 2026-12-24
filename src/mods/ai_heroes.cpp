@@ -417,12 +417,15 @@ void FillSkills(Player & tPlayer, const ActorCommonData & tHero)
     }
 }
 
-// Whether the game lets the skill start now, as far as the hero itself goes.
-bool CanStart(const ActorCommonData & tHero, SNO snoPower)
+// Whether the game lets the skill start now, as far as the hero itself goes. It looks for corpses
+// only round a target: the enemy, or the hero when there is none.
+bool CanStart(const ActorCommonData & tHero, SNO snoPower, const ActorCommonData * ptFoe)
 {
+    Target tAt;
+    tAt.InitializeFromPlace((ptFoe ? *ptFoe : tHero).GetPlace());
     const uint32 kBlocked = 1u << PS_NEED_COOLDOWN_BIT | 1u << PS_NEED_HEALTH_BIT | 1u << PS_NEED_CHARGES_BIT | 1u << PS_NEED_RESOURCE_BIT |
                             1u << PS_NOT_IN_TOWN | 1u << PS_WRONG_WEAPON | 1u << PS_POWER_DISABLED | 1u << PS_NEED_CORPSES;
-    return !(PowerACDCanStartPowerFailureReasons(tHero, AutoPowerDefinitionR(snoPower), NULL, FALSE, FALSE) & kBlocked);
+    return !(PowerACDCanStartPowerFailureReasons(tHero, AutoPowerDefinitionR(snoPower), &tAt, FALSE, FALSE) & kBlocked);
 }
 
 // One look at the world, 20 times a second, and what the hero's controller does about it.
@@ -523,7 +526,7 @@ void Think(Player & tPlayer, ActorCommonData & tHero, ActorCommonData & tLeader,
                 continue;
             if (r.eUse == USE_GUARD && flHealth > .6f && nClose < 3 && !(bElite && flFoe < 20))
                 continue;
-            if (!CanStart(tHero, arSkills[i].snoSkill))
+            if (!CanStart(tHero, arSkills[i].snoSkill, ptFoe))
                 continue;
             nPick = i;
             nTop = kUrgent[r.eUse];
