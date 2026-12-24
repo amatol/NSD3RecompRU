@@ -47,14 +47,14 @@ struct ActionInfo
     int nSlot;
 };
 const ActionInfo kActionInfo[kActions] = {
-    {"potion", "Health potion", -1},
-    {"lock", "Target lock", -1},
-    {"portal", "Town Portal", -1},
-    {"skill2", "Skill 2", 4},
-    {"skill3", "Skill 3", 3},
-    {"skill4", "Skill 4", 2},
-    {"skill5", "Skill 5", 5},
-    {"skill6", "Skill 6", 1},
+    {"potion", "Зелье здоровья", -1},
+    {"lock", "Фиксация цели", -1},
+    {"portal", "Портал в город", -1},
+    {"skill2", "Навык 2", 4},
+    {"skill3", "Навык 3", 3},
+    {"skill4", "Навык 4", 2},
+    {"skill5", "Навык 5", 5},
+    {"skill6", "Навык 6", 1},
 };
 
 // The buttons they share, by the game's InputButton numbers, and their names.
@@ -69,15 +69,15 @@ struct ButtonName
     const char * szPs4Switch;  // the PS4's pad in the Switch scheme, where 0 is on the right
 };
 const ButtonName kNames[] = {
-    {0, "a", "button1", "A", "A", "Cross", "Circle"},
-    {1, "b", "button2", "B", "B", "Circle", "Cross"},
-    {2, "x", "button3", "Y", "X", "Square", "Square"},
-    {3, "y", "button4", "X", "Y", "Triangle", "Triangle"},
+    {0, "a", "button1", "A", "A", "Крест", "Круг"},
+    {1, "b", "button2", "B", "B", "Круг", "Крест"},
+    {2, "x", "button3", "Y", "X", "Квадрат", "Квадрат"},
+    {3, "y", "button4", "X", "Y", "Треугольник", "Треугольник"},
     {4, "lb", "l1", "L", "LB", "L1", "L1"},
     {5, "rb", "r1", "R", "RB", "R1", "R1"},
     {6, "lt", "l2", "ZL", "LT", "L2", "L2"},
     {7, "rt", "r2", "ZR", "RT", "R2", "R2"},
-    {11, "right", "right", "D-pad right", "D-pad right", "D-pad right", "D-pad right"},
+    {11, "right", "right", "Крестик вправо", "Крестик вправо", "Крестик вправо", "Крестик вправо"},
 };
 
 // The layouts. The Switch's is the game's own (ControllerSchemeDefinition.cpp's defaults).
@@ -413,7 +413,7 @@ void D3ModControlsDescription(int nAction, CRefString & sText)
     {
         snprintf(szPs, sizeof szPs, "%s/%s", ptPs->szPlayStation, ptPs->szXbox);
     }
-    sText.Format("Switch layout: %s. PlayStation/Xbox: %s. Taking another action's button swaps the two.", ptSwitch->szSwitch, szPs);
+    sText.Format("Раскладка Switch: %s. PlayStation/Xbox: %s. Выбор кнопки другого действия меняет их местами.", ptSwitch->szSwitch, szPs);
 }
 
 // A button's name in the scheme, by the game's InputButton number (0 A, 1 B, 2 X, 3 Y as

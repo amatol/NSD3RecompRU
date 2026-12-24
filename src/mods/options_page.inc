@@ -94,29 +94,29 @@ enum { PAGE_LOOKS = 1, PAGE_CLASSES = 3, PAGE_CONTROLS = 5, PAGE_KEYS = 8, PAGE_
 // A page's number is part of its rows' option ids: add new pages at the end.
 #define D3_MOD_PAGE(Title, Rows, Parent, Menu) {Title, Rows, (int32)(sizeof(Rows) / sizeof(Rows[0])), Parent, Menu}
 const ModPage sgarModPages[] = {
-    D3_MOD_PAGE("Mods: Gameplay", kD3ModGameplayRows, -1, -1),
-    D3_MOD_PAGE("Mods: Looks", kD3ModLooksRows, -1, -1),  // PAGE_LOOKS
-    D3_MOD_PAGE("Mods: World and events", kD3ModWorldRows, -1, -1),
-    {"Mods: Classes", NULL, 0, -1, -1},  // PAGE_CLASSES: the pages below
-    D3_MOD_PAGE("Crusader", kD3ModCrusaderRows, PAGE_CLASSES, -1),
-    {"Mods: Controls", NULL, 0, -1, -1},  // PAGE_CONTROLS: its rows are the sControls* below
-    D3_MOD_PAGE("Video", kD3ModVideoRows, PARENT_GAME, VIDEO),
-    D3_MOD_PAGE("Multiplayer", kD3ModMultiplayerRows, PARENT_GAME, MULTIPLAYER),
-    {"Mods: Keyboard and mouse", NULL, 0, -1, -1},  // PAGE_KEYS: its rows are the sKeys* below
-    D3_MOD_PAGE("Mods: Accessibility", kD3ModAccessibilityRows, -1, -1),
-    D3_MOD_PAGE("Mods: User Interface", kD3ModHudRows, -1, -1),  // PAGE_HUD (legacy internal name)
-    D3_MOD_PAGE("Buff Countdown", kD3ModBuffRows, PAGE_HUD, -1),
-    D3_MOD_PAGE("Status", kD3ModStatusRows, PAGE_HUD, -1),
-    {"Mods", NULL, 0, PARENT_MODS, -1},  // PAGE_MODS: lists the pages above as its entries
-    D3_MOD_PAGE("Item Labels", kD3ModItemLabelRows, PAGE_HUD, -1),
-    D3_MOD_PAGE("Item Label Options", kD3ModItemFilterRows, PAGE_ITEM_LABELS, -1),
-    D3_MOD_PAGE("Map Overlay", kD3ModMapOverlayRows, PAGE_HUD, -1),  // PAGE_MAP_OVERLAY
-    D3_MOD_PAGE("Mods: Auto-cast skills", kD3ModAutoCastRows, -1, -1),  // PAGE_AUTOCAST
-    D3_MOD_PAGE("Mods: Experimental", kD3ModExperimentalRows, -1, -1),  // PAGE_EXPERIMENTAL
-    D3_MOD_PAGE("Mods: Scripts", kD3ModScriptsRows, -1, -1),  // issue 73, src/mods/scripts.cpp
-    D3_MOD_PAGE("Mods: Loot Filter", kD3ModLootRows, -1, -1),  // PAGE_LOOT: issue 404, src/mods/salvage.cpp
-    D3_MOD_PAGE("Nephalem Rift Maps", kD3ModNephalemMapRows, PAGE_WORLD, -1),  // issue 507, src/mods/rift_maps.cpp
-    D3_MOD_PAGE("Greater Rift Maps", kD3ModGreaterMapRows, PAGE_WORLD, -1),
+    D3_MOD_PAGE("Моды: Геймплей", kD3ModGameplayRows, -1, -1),
+    D3_MOD_PAGE("Моды: Внешний вид", kD3ModLooksRows, -1, -1),  // PAGE_LOOKS
+    D3_MOD_PAGE("Моды: Мир и события", kD3ModWorldRows, -1, -1),
+    {"Моды: Классы", NULL, 0, -1, -1},  // PAGE_CLASSES: the pages below
+    D3_MOD_PAGE("Крестоносец", kD3ModCrusaderRows, PAGE_CLASSES, -1),
+    {"Моды: Управление", NULL, 0, -1, -1},  // PAGE_CONTROLS: its rows are the sControls* below
+    D3_MOD_PAGE("Видео", kD3ModVideoRows, PARENT_GAME, VIDEO),
+    D3_MOD_PAGE("Мультиплеер", kD3ModMultiplayerRows, PARENT_GAME, MULTIPLAYER),
+    {"Моды: Клавиатура и мышь", NULL, 0, -1, -1},  // PAGE_KEYS: its rows are the sKeys* below
+    D3_MOD_PAGE("Моды: Доступность", kD3ModAccessibilityRows, -1, -1),
+    D3_MOD_PAGE("Моды: Интерфейс", kD3ModHudRows, -1, -1),  // PAGE_HUD (legacy internal name)
+    D3_MOD_PAGE("Отсчёт баффов", kD3ModBuffRows, PAGE_HUD, -1),
+    D3_MOD_PAGE("Статус", kD3ModStatusRows, PAGE_HUD, -1),
+    {"Моды", NULL, 0, PARENT_MODS, -1},  // PAGE_MODS: lists the pages above as its entries
+    D3_MOD_PAGE("Названия предметов", kD3ModItemLabelRows, PAGE_HUD, -1),
+    D3_MOD_PAGE("Настройки названий предметов", kD3ModItemFilterRows, PAGE_ITEM_LABELS, -1),
+    D3_MOD_PAGE("Карта поверх экрана", kD3ModMapOverlayRows, PAGE_HUD, -1),  // PAGE_MAP_OVERLAY
+    D3_MOD_PAGE("Моды: Автоприменение навыков", kD3ModAutoCastRows, -1, -1),  // PAGE_AUTOCAST
+    D3_MOD_PAGE("Моды: Экспериментальное", kD3ModExperimentalRows, -1, -1),  // PAGE_EXPERIMENTAL
+    D3_MOD_PAGE("Моды: Скрипты", kD3ModScriptsRows, -1, -1),  // issue 73, src/mods/scripts.cpp
+    D3_MOD_PAGE("Моды: Фильтр добычи", kD3ModLootRows, -1, -1),  // PAGE_LOOT: issue 404, src/mods/salvage.cpp
+    D3_MOD_PAGE("Нефалимские разломы: карты", kD3ModNephalemMapRows, PAGE_WORLD, -1),  // issue 507, src/mods/rift_maps.cpp
+    D3_MOD_PAGE("Великие разломы: карты", kD3ModGreaterMapRows, PAGE_WORLD, -1),
 };
 #undef D3_MOD_PAGE
 const int32 cnModPages = (int32)(sizeof(sgarModPages) / sizeof(sgarModPages[0]));
@@ -146,7 +146,7 @@ bool sRestartConfirming()
 // but leave those small words, numbers, acronyms and the game's {c:...} / %s markup alone.
 void sTitleCase(LPCSTR szText, CRefString & sOut)
 {
-    char szBuf[512];
+    char szBuf[1024];
     size_t n = 0;
     bool bStart = true;       // first letter of a word, after a space or punctuation
     bool bTitleStart = true;  // only the title's first word may be a small word
@@ -243,7 +243,7 @@ void sTitleCase(CRefString & sText)
 // In the Mods menu the pages lose the "Mods: " prefix they have in Options.
 void sPageTitle(LPCSTR szTitle, CRefString & sOut)
 {
-    static const char kPrefix[] = "Mods: ";
+    static const char kPrefix[] = "Моды: ";
     if (strncmp(szTitle, kPrefix, sizeof kPrefix - 1) == 0) szTitle += sizeof kPrefix - 1;
     sTitleCase(szTitle, sOut);
 }
@@ -273,10 +273,10 @@ int32 sControlsCount(int32 nRow)
 
 void sControlsValueText(int32 nRow, int32 nIndex, CRefString & sText)
 {
-    static const char * const kLayouts[] = {"Switch", "PlayStation/Xbox", "Custom"};
+    static const char * const kLayouts[] = {"Switch", "PlayStation/Xbox", "Своя"};
     if (nRow == CONTROLS_PLAYER)
     {
-        sText.Format("Player %d", nIndex + 1);
+        sText.Format("Игрок %d", nIndex + 1);
     }
     else if (nRow == CONTROLS_LAYOUT)
     {
@@ -299,12 +299,12 @@ void sControlsDescription(int32 nRow, CRefString & sText)
 {
     if (nRow == CONTROLS_PLAYER)
     {
-        sText = "Each controller has its own layout; player 1's is also the touch controls'. Menu buttons don't move.";
+        sText = "У каждого геймпада своя раскладка; у первого игрока она же у сенсорного управления. Кнопки меню не меняются.";
     }
     else if (nRow == CONTROLS_LAYOUT)
     {
-        sText = "Switch: potion R, lock L. PlayStation/Xbox: potion L1, lock L2, skills R1, R2. "
-                "Pictures: Button Prompts below.";
+        sText = "Switch: зелье R, фиксация L. PlayStation/Xbox: зелье L1, фиксация L2, навыки R1, R2. "
+                "Значки: «Подсказки кнопок» ниже.";
     }
     else
     {
@@ -325,8 +325,8 @@ enum {
 };
 // The mouse rows' buttons, by D3_MOUSE_* (left, middle, right, back, forward).
 const int32 sgarKeysMouseButton[KEYS_MOUSE_BUTTONS] = {0, 2, 1, 3, 4};
-const char * const sgarKeysMouseLabel[KEYS_MOUSE_BUTTONS] = {"Left mouse button", "Right mouse button", "Middle mouse button",
-                                                             "Back side button", "Forward side button"};
+const char * const sgarKeysMouseLabel[KEYS_MOUSE_BUTTONS] = {"Левая кнопка мыши", "Правая кнопка мыши", "Средняя кнопка мыши",
+                                                             "Боковая кнопка назад", "Боковая кнопка вперёд"};
 time_t sgtKeysReset;  // when the reset row was pressed once
 
 int32 sKeysRow(int32 nOptionID)
@@ -344,8 +344,8 @@ void sKeysPadName(int32 nPad, CRefString & sText)
 {
     // The game's InputButton for each, named the Xbox way: the Switch's X is on top (Xbox Y).
     static const int32 kGameButton[16] = {0, 1, 3, 2, -1, -1, 4, 5, 6, 7, -1, -1, -1, -1, 11, -1};
-    static const char * const kOther[16] = {NULL, NULL, NULL, NULL, "Left stick press", "Right stick press", NULL, NULL, NULL, NULL,
-                                            "Inventory button", "Pause menu button", "D-pad left", "D-pad up", NULL, "D-pad down"};
+    static const char * const kOther[16] = {NULL, NULL, NULL, NULL, "Нажатие левого стика", "Нажатие правого стика", NULL, NULL, NULL, NULL,
+                                            "Кнопка инвентаря", "Кнопка меню паузы", "Крестик влево", "Крестик вверх", NULL, "Крестик вниз"};
     const char * szName = nPad >= 0 && nPad < 16 && kGameButton[nPad] >= 0 ? D3ModControlsButtonName(kGameButton[nPad]) : NULL;
     if (szName && nPad == 14)
     {
@@ -353,7 +353,7 @@ void sKeysPadName(int32 nPad, CRefString & sText)
     }
     else if (szName)
     {
-        sText.Format("%s button", szName);
+        sText.Format("%s (кнопка)", szName);
     }
     else
     {
@@ -371,16 +371,16 @@ void sKeysPadDoes(int32 nPad, CRefString & sText)
 
 void sKeysLabel(int32 nRow, CRefString & sText)
 {
-    static const char * const kSticks[8] = {"Move up", "Move down", "Move left", "Move right",
-                                            "Right stick up", "Right stick down", "Right stick left", "Right stick right"};
+    static const char * const kSticks[8] = {"Движение вверх", "Движение вниз", "Движение влево", "Движение вправо",
+                                            "Правый стик вверх", "Правый стик вниз", "Правый стик влево", "Правый стик вправо"};
     if (nRow == KEYS_PC_ON)
     {
-        sText = "PC-style controls and HUD";
+        sText = "Управление и интерфейс как на ПК";
         return;
     }
     if (nRow == KEYS_MOUSE_ON)
     {
-        sText = "Use the mouse";
+        sText = "Использовать мышь";
         return;
     }
     if (nRow >= KEYS_MOUSE && nRow < KEYS_MOUSE + KEYS_MOUSE_BUTTONS)
@@ -390,18 +390,18 @@ void sKeysLabel(int32 nRow, CRefString & sText)
     }
     if (nRow == KEYS_HIDE_CURSOR)
     {
-        sText = "Hide mouse pointer";
+        sText = "Скрывать указатель мыши";
         return;
     }
     if (nRow == KEYS_RESET)
     {
-        sText = "Reset keys and mouse";
+        sText = "Сбросить клавиши и мышь";
         return;
     }
     CRefString sName;
     if (sgarKeysPad[nRow] == -2)
     {
-        sName = nRow == KEYS_KEYS - 2 ? "Move camera closer" : "Move camera further";
+        sName = nRow == KEYS_KEYS - 2 ? "Приблизить камеру" : "Отдалить камеру";
     }
     else if (sgarKeysPad[nRow] < 0)
     {
@@ -414,7 +414,7 @@ void sKeysLabel(int32 nRow, CRefString & sText)
     char szKeys[96];
     if (d3_keys_choosing() == nRow)
     {
-        sText.Format("%s: press a key", sName.str());
+        sText.Format("%s: нажмите клавишу", sName.str());
     }
     else if (d3_keys_text(nRow, szKeys, sizeof szKeys) > 0)
     {
@@ -422,7 +422,7 @@ void sKeysLabel(int32 nRow, CRefString & sText)
     }
     else
     {
-        sText.Format("%s: no key", sName.str());
+        sText.Format("%s: нет клавиши", sName.str());
     }
 }
 
@@ -436,22 +436,22 @@ void sKeysMouseValueText(int32 nChoice, CRefString & sText)
     const int32 nPad = D3ModMouseChoicePad(nChoice);
     if (nPad == -2)
     {
-        sText = "Walk to the pointer";
+        sText = "Идти к указателю";
         return;
     }
     if (nPad == -3)
     {
-        sText = "Walk or attack (PC)";
+        sText = "Идти или атаковать (ПК)";
         return;
     }
     if (nPad == -4)
     {
-        sText = "Skill 6 (PC right button)";
+        sText = "Навык 6 (ПКМ на ПК)";
         return;
     }
     if (nPad < 0)
     {
-        sText = "Nothing";
+        sText = "Ничего";
         return;
     }
     sKeysPadName(nPad, sText);
@@ -461,56 +461,56 @@ void sKeysDescription(int32 nRow, CRefString & sText)
 {
     if (nRow == KEYS_PC_ON)
     {
-        sText = "Plays as on PC: 1-4 skills, Q potion, T portal, I inventory, Tab map, Esc menu. Left click walks, attacks or uses; right click is Skill 6. The skill bar shows the keys.";
+        sText = "Игра как на ПК: навыки 1–4, Q — зелье, T — портал, I — инвентарь, Tab — карта, Esc — меню. ЛКМ идёт, атакует или использует; ПКМ — навык 6. На панели навыков показаны клавиши.";
         return;
     }
     if (nRow == KEYS_MOUSE_ON)
     {
-        sText = "The pointer picks menu entries, and the mouse's buttons play in a game as set below. The same as Mouse on Mods: Gameplay.";
+        sText = "Указатель выбирает пункты меню, а кнопки мыши действуют в игре, как задано ниже. То же, что «Мышь» в «Модах: Геймплей».";
         return;
     }
     if (nRow >= KEYS_MOUSE && nRow < KEYS_MOUSE + KEYS_MOUSE_BUTTONS)
     {
-        const char * szOff = d3_mod_on("mouse") || d3_mod_on("pc_controls") ? "" : "Turn on Use the mouse first. ";
+        const char * szOff = d3_mod_on("mouse") || d3_mod_on("pc_controls") ? "" : "Сначала включите «Использовать мышь». ";
         if (nRow == KEYS_MOUSE)
         {
-            sText.Format("%sWhat holding it does in a game: walk, nothing, or a controller button. A click on a menu still clicks it.", szOff);
+            sText.Format("%sЧто делает удержание в игре: идёт, ничего или кнопка геймпада. Щелчок по меню всё равно нажимает пункт.", szOff);
         }
         else
         {
-            sText.Format("%sWhat holding it does in a game: walk to the pointer, nothing, or a controller button.", szOff);
+            sText.Format("%sЧто делает удержание в игре: идёт к указателю, ничего или кнопка геймпада.", szOff);
         }
         return;
     }
     if (nRow == KEYS_HIDE_CURSOR)
     {
-        sText = "Hides the mouse pointer while you play with a controller. It comes back as soon as the mouse moves or clicks. On by default.";
+        sText = "Скрывает указатель мыши, пока вы играете с геймпадом. Он возвращается, как только мышь движется или щёлкает. По умолчанию включено.";
         return;
     }
     if (nRow == KEYS_RESET)
     {
-        sText = sgtKeysReset ? "Press again to put every key and mouse button back as it started."
-                             : "Puts every key and mouse button back as it started: W A S D move, Space or Return accepts, Escape goes back.";
+        sText = sgtKeysReset ? "Нажмите ещё раз, чтобы вернуть все клавиши и кнопки мыши к исходным."
+                             : "Возвращает все клавиши и кнопки мыши к исходным: W A S D — движение, Пробел или Enter — принять, Escape — назад.";
         return;
     }
     if (d3_keys_choosing() == nRow)
     {
         CRefString sBack;
         sKeysPadName(1, sBack);
-        sText.Format("Press the key for it now. Escape cancels (on the %s row it is chosen); F1 to F12 stay hotkeys.", sBack.str());
+        sText.Format("Нажмите нужную клавишу. Escape отменяет (на строке «%s» она выбирается); F1–F12 остаются горячими клавишами.", sBack.str());
         return;
     }
     static const char * const kSticks[8] = {
-        "Walks the hero, as the left stick does.", "Walks the hero, as the left stick does.",
-        "Walks the hero, as the left stick does.", "Walks the hero, as the left stick does.",
-        "Pushes the right stick: the hero rolls that way.", "Pushes the right stick: the hero rolls that way.",
-        "Pushes the right stick: the hero rolls that way.", "Pushes the right stick: the hero rolls that way."};
-    const char * szTail = "Press accept here, then the new key. If another row has that key, the two swap.";
+        "Двигает героя, как левый стик.", "Двигает героя, как левый стик.",
+        "Двигает героя, как левый стик.", "Двигает героя, как левый стик.",
+        "Толкает правый стик: герой делает кувырок в эту сторону.", "Толкает правый стик: герой делает кувырок в эту сторону.",
+        "Толкает правый стик: герой делает кувырок в эту сторону.", "Толкает правый стик: герой делает кувырок в эту сторону."};
+    const char * szTail = "Нажмите «Принять» здесь, затем новую клавишу. Если эта клавиша уже назначена в другой строке, они поменяются.";
     const int32 nPad = sgarKeysPad[nRow];
     if (nPad == -2)
     {
-        sText.Format("Held while playing, moves the camera %s the hero. The mouse wheel zooms too. %s",
-                     nRow == KEYS_KEYS - 2 ? "closer to" : "further from", szTail);
+        sText.Format("Удерживается в игре: %s. Колесо мыши тоже приближает. %s",
+                     nRow == KEYS_KEYS - 2 ? "приближает камеру к герою" : "отдаляет камеру от героя", szTail);
         return;
     }
     if (nPad < 0)
@@ -520,14 +520,14 @@ void sKeysDescription(int32 nRow, CRefString & sText)
     }
     CRefString sDoes;
     sKeysPadDoes(nPad, sDoes);
-    const char * szMenus = nPad == 0 ? " It also accepts in menus." : nPad == 1 ? " It also goes back in menus." : "";
+    const char * szMenus = nPad == 0 ? " В меню также принимает." : nPad == 1 ? " В меню также возвращает назад." : "";
     if (sDoes.Length())
     {
-        sText.Format("In a game: %s.%s %s", sDoes.str(), szMenus, szTail);
+        sText.Format("В игре: %s.%s %s", sDoes.str(), szMenus, szTail);
     }
     else
     {
-        sText.Format("Presses the controller's button.%s %s", szMenus, szTail);
+        sText.Format("Нажимает кнопку геймпада.%s %s", szMenus, szTail);
     }
 }
 
@@ -678,7 +678,7 @@ void sLabel(const D3ModRow & tRow, const char * szLabel, CRefString & sText)
 // when it takes effect.
 void sDescription(const D3ModRow & tRow, const char * szHelp, CRefString & sText)
 {
-    char szText[512] = "";
+    char szText[2048] = "";
     const char * szSpace = szHelp && *szHelp ? " " : "";
     if (!szHelp)
     {
@@ -686,16 +686,16 @@ void sDescription(const D3ModRow & tRow, const char * szHelp, CRefString & sText
     }
     if (sConfirming(tRow))
     {
-        snprintf(szText, sizeof szText, "Press again to turn it off. Heroes holding its items will not load without it.");
+        snprintf(szText, sizeof szText, "Нажмите ещё раз, чтобы отключить. Герои, у которых есть эти предметы, не загрузятся без этой настройки.");
     }
     else if (tRow.bSaved)
     {
-        snprintf(szText, sizeof szText, "%s%sSaved with heroes. %s", szHelp, szSpace,
-                 sWaiting(tRow) ? "* Restart to apply." : "Needs a restart.");
+        snprintf(szText, sizeof szText, "%s%sСохраняется с героями. %s", szHelp, szSpace,
+                 sWaiting(tRow) ? "* Перезапустите, чтобы применить." : "Нужен перезапуск.");
     }
     else if (tRow.bRestart)
     {
-        snprintf(szText, sizeof szText, "%s%s%s", szHelp, szSpace, sWaiting(tRow) ? "* Restart to apply." : "Needs a restart.");
+        snprintf(szText, sizeof szText, "%s%s%s", szHelp, szSpace, sWaiting(tRow) ? "* Перезапустите, чтобы применить." : "Нужен перезапуск.");
     }
     else
     {
@@ -708,11 +708,11 @@ void sDescription(const D3ModRow & tRow, const char * szHelp, CRefString & sText
         const size_t n = strlen(szText);
         if (nDaysLeft > 0)
         {
-            snprintf(szText + n, sizeof szText - n, " Season %d ends in %d day%s.", nSeason, nDaysLeft, nDaysLeft == 1 ? "" : "s");
+            snprintf(szText + n, sizeof szText - n, " Сезон %d: осталось дней — %d.", nSeason, nDaysLeft);
         }
         else
         {
-            snprintf(szText + n, sizeof szText - n, " Season %d ends at the next start.", nSeason);
+            snprintf(szText + n, sizeof szText - n, " Сезон %d закончится при следующем запуске.", nSeason);
         }
     }
     if (strcmp(tRow.szName, "render_size") == 0 && d3_present_size)
@@ -722,7 +722,7 @@ void sDescription(const D3ModRow & tRow, const char * szHelp, CRefString & sText
         if (nWidth > 0 && nHeight > 0)
         {
             const size_t n = strlen(szText);
-            snprintf(szText + n, sizeof szText - n, " Now %dx%d.", nWidth, nHeight);
+            snprintf(szText + n, sizeof szText - n, " Сейчас %dx%d.", nWidth, nHeight);
         }
     }
     sText = szText;
@@ -741,7 +741,7 @@ void sFillList(int32 nPage)
         {
             Selection tSelection;
             tSelection.Initialize(SELECTOR, "", "", (OptionID)(MOD_ROW + nPage * 100 + i));
-            tSelection.m_sDisplayText = i == CONTROLS_PLAYER ? "Player" : i == CONTROLS_LAYOUT ? "Layout" : D3ModControlsActionLabel(i - CONTROLS_ACTION);
+            tSelection.m_sDisplayText = i == CONTROLS_PLAYER ? "Игрок" : i == CONTROLS_LAYOUT ? "Раскладка" : D3ModControlsActionLabel(i - CONTROLS_ACTION);
             sTitleCase(tSelection.m_sDisplayText);
             tList.push_back(tSelection);
         }
@@ -758,7 +758,7 @@ void sFillList(int32 nPage)
         }
         Selection tBackground;
         tBackground.Initialize(CHECKBOX, "", "", (OptionID)(MOD_ROW + nPage * 100 + CONTROLS_BACKGROUND));
-        tBackground.m_sDisplayText = "Background controller input";
+        tBackground.m_sDisplayText = "Ввод с геймпада в фоне";
         sTitleCase(tBackground.m_sDisplayText);
         tBackground.m_bChecked = d3_mod_on("background_input") != 0;
         tList.push_back(tBackground);
@@ -891,9 +891,9 @@ void sAddRestart(SelectionArray & tList, int32 nPage)
     tRestart.Initialize(TEXT, "", "", (OptionID)(MOD_ROW + nPage * 100 + RESTART_ROW));
 #if defined(D3_IOS) || defined(__ANDROID__)
     // An app cannot start itself again (src/host/restart.cpp): it saves and closes.
-    tRestart.m_sDisplayText = "Save and close";
+    tRestart.m_sDisplayText = "Сохранить и закрыть";
 #else
-    tRestart.m_sDisplayText = "Restart now";
+    tRestart.m_sDisplayText = "Перезапустить сейчас";
 #endif
     sTitleCase(tRestart.m_sDisplayText);
     tList.push_back(tRestart);
@@ -1389,8 +1389,8 @@ CRefString D3ModOptionsTooltip(const Selection & tSelection)
     }
     if (tSelection.m_eOptionID == (OptionID)(MOD_ROW + PAGE_CONTROLS * 100 + CONTROLS_BACKGROUND))
     {
-        return CRefString("Controllers keep working while another window is in front. "
-                          "The keyboard and mouse still need the game's window.");
+        return CRefString("Геймпады продолжают работать, когда другое окно впереди. "
+                          "Клавиатуре и мыши всё ещё нужно окно игры.");
     }
     D3ModRow tRow;
     const char * szHelp = NULL;
@@ -1404,13 +1404,13 @@ CRefString D3ModOptionsTooltip(const Selection & tSelection)
     {
         CRefString sText;
 #if defined(D3_IOS) || defined(__ANDROID__)
-        sText = sRestartConfirming() ? "Press again to save and close the game."
-              : sAnyWaiting()        ? "Saves and closes the game. Open it again and the changes marked * take effect."
-                                     : "Saves and closes the game. No change is waiting for it.";
+        sText = sRestartConfirming() ? "Нажмите ещё раз, чтобы сохранить и закрыть игру."
+              : sAnyWaiting()        ? "Сохраняет и закрывает игру. Откройте её снова, и изменения со звёздочкой * вступят в силу."
+                                     : "Сохраняет и закрывает игру. Сейчас нет ожидающих изменений.";
 #else
-        sText = sRestartConfirming() ? "Press again to save and restart."
-              : sAnyWaiting()        ? "Saves and starts the game again, so the changes marked * take effect."
-                                     : "Saves and starts the game again. No change is waiting for it.";
+        sText = sRestartConfirming() ? "Нажмите ещё раз, чтобы сохранить и перезапустить."
+              : sAnyWaiting()        ? "Сохраняет и запускает игру заново, чтобы изменения со звёздочкой * вступили в силу."
+                                     : "Сохраняет и запускает игру заново. Сейчас нет ожидающих изменений.";
 #endif
         return sText;
     }
@@ -1420,34 +1420,34 @@ CRefString D3ModOptionsTooltip(const Selection & tSelection)
         const ModPage & tPage = sgarModPages[(int32)tSelection.m_eOptionID - MOD_TAB];
         if (tPage.nParent >= 0)
         {
-            if ((int32)tSelection.m_eOptionID == MOD_TAB + PAGE_ITEM_FILTER) sText = "Choose which item labels are shown.";
-            else if ((int32)tSelection.m_eOptionID == MOD_TAB + PAGE_ITEM_LABELS) sText = "Show item names on the ground instead of icons.";
-            else if ((int32)tSelection.m_eOptionID == MOD_TAB + PAGE_MAP_OVERLAY) sText = "A see-through map that stays on screen while you play.";
-            else if ((int32)tSelection.m_eOptionID == MOD_TAB + PAGE_NEPHALEM_MAPS) sText = "Choose which maps Nephalem Rifts can use.";
-            else if ((int32)tSelection.m_eOptionID == MOD_TAB + PAGE_GREATER_MAPS) sText = "Choose which maps Greater Rifts can use, including the five the game leaves out.";
-            else if (tPage.nParent == PAGE_HUD || tPage.nParent == PAGE_ITEM_LABELS) sText.Format("%s settings.", tPage.szTitle);
-            else sText.Format("The %s's own mods.", tPage.szTitle);
+            if ((int32)tSelection.m_eOptionID == MOD_TAB + PAGE_ITEM_FILTER) sText = "Выберите, какие названия предметов показывать.";
+            else if ((int32)tSelection.m_eOptionID == MOD_TAB + PAGE_ITEM_LABELS) sText = "Показывать названия предметов на земле вместо значков.";
+            else if ((int32)tSelection.m_eOptionID == MOD_TAB + PAGE_MAP_OVERLAY) sText = "Полупрозрачная карта, которая остаётся на экране во время игры.";
+            else if ((int32)tSelection.m_eOptionID == MOD_TAB + PAGE_NEPHALEM_MAPS) sText = "Выберите, какие карты могут выпадать в нефалимских разломах.";
+            else if ((int32)tSelection.m_eOptionID == MOD_TAB + PAGE_GREATER_MAPS) sText = "Выберите, какие карты могут выпадать в великих разломах, включая пять, которые игра не использует.";
+            else if (tPage.nParent == PAGE_HUD || tPage.nParent == PAGE_ITEM_LABELS) sText.Format("Настройки: %s.", tPage.szTitle);
+            else sText.Format("Собственные моды класса «%s».", tPage.szTitle);
             return sText;
         }
         const bool bLooks = (int32)tSelection.m_eOptionID == MOD_TAB + PAGE_LOOKS;
         const bool bHud = (int32)tSelection.m_eOptionID == MOD_TAB + PAGE_HUD;
         if ((int32)tSelection.m_eOptionID == MOD_TAB + PAGE_LOOT && !d3_mods_reverted())
         {
-            sText = "What walking over loot does by rarity: leave it, pick it up or salvage it. Wishlist items are always kept.";
+            sText = "Что делать с добычей, над которой вы проходите, по редкости: оставить, подобрать или разобрать. Предметы из списка желаний всегда сохраняются.";
             return sText;
         }
         if ((int32)tSelection.m_eOptionID == MOD_TAB + PAGE_AUTOCAST && !d3_mods_reverted())
         {
-            sText = "Skills that cast by themselves when ready or when their buff is ending, like the PC's num-lock trick.";
+            sText = "Навыки, которые применяются сами, когда готовы или когда заканчивается их бафф, как приём с Num Lock на ПК.";
             return sText;
         }
-        sText = d3_mods_reverted() == 1 ? "The game didn't start with your last changes, so they were undone. They're kept in mods-failed.txt."
-              : d3_mods_reverted() == 2 ? "The game didn't start with your settings, so the defaults are used. Yours are in mods-failed.txt."
-              : bHud                    ? "Buff timers, status line, button prompts, fonts and inventory rows."
-              : !bLooks                 ? "The mods' settings, kept in mods.txt in your save folder."
+        sText = d3_mods_reverted() == 1 ? "Игра не запустилась с вашими последними изменениями, поэтому они отменены. Они сохранены в mods-failed.txt."
+              : d3_mods_reverted() == 2 ? "Игра не запустилась с вашими настройками, поэтому используются значения по умолчанию. Ваши — в mods-failed.txt."
+              : bHud                    ? "Таймеры баффов, строка статуса, подсказки кнопок, шрифты и ряды инвентаря."
+              : !bLooks                 ? "Настройки модов хранятся в mods.txt в папке сохранений."
               : d3_renderer_filters && d3_renderer_filters()
-                  ? "Colour looks and effects over the 3D picture, changed while you play. The HUD, menus and text are left alone."
-                  : "The Darkening of Tristram look. The other looks and effects need the Metal or Vulkan renderer.";
+                  ? "Цветовые стили и эффекты поверх 3D-изображения, меняются во время игры. Интерфейс, меню и текст не затрагиваются."
+                  : "Стиль «Затмение Тристрама». Остальным стилям и эффектам нужен рендерер Metal или Vulkan.";
         return sText;
     }
     return StringListFetch(tSelection.m_sToolTip);
@@ -1496,7 +1496,7 @@ static void sSetModsTitle(bool bMods)
         s_sOriginalTitle = sCurrent;
         s_bSavedTitle = true;
     }
-    tText.SetText(bMods ? "Mods" : s_sOriginalTitle, FALSE);
+    tText.SetText(bMods ? "Моды" : s_sOriginalTitle, FALSE);
 }
 
 // The Mods entries on the main and pause menus open the game's Options screen, then this
@@ -1816,7 +1816,7 @@ void sBridgeBuild(int32 nPage, std::vector<Row> & arRows)
     if (nPage == D3GameOptions::GAMEPLAY)
     {
         Row t;
-        t.label = "Text and voice language: Options > Gameplay on the title screen (choosing one reloads the menus).";
+        t.label = "Язык текста и озвучки: «Настройки» > «Геймплей» в главном меню (выбор перезагружает меню).";
         arRows.push_back(t);
     }
     if (nPage == D3GameOptions::CONTROLLER)
@@ -1842,10 +1842,10 @@ void sBridgeBuild(int32 nPage, std::vector<Row> & arRows)
         }
         CRefString sHelp;
         sControlsDescription(CONTROLS_PLAYER, sHelp);
-        sBridgeChoice(arRows, CONTROLS_PLAYER, "Player", sPlain(sHelp), sgnBridgePlayer, arPlayers);
+        sBridgeChoice(arRows, CONTROLS_PLAYER, "Игрок", sPlain(sHelp), sgnBridgePlayer, arPlayers);
         sControlsDescription(CONTROLS_LAYOUT, sHelp);
-        sBridgeChoice(arRows, CONTROLS_LAYOUT, "Layout", sPlain(sHelp), D3ModControlsLayout(sgnBridgePlayer), arLayouts);
-        arRows.push_back(sHeading("Buttons"));
+        sBridgeChoice(arRows, CONTROLS_LAYOUT, "Раскладка", sPlain(sHelp), D3ModControlsLayout(sgnBridgePlayer), arLayouts);
+        arRows.push_back(sHeading("Кнопки"));
         for (int32 i = 0; i < D3ModControlsActions(); i++)
         {
             sControlsDescription(CONTROLS_ACTION + i, sHelp);
@@ -1855,7 +1855,7 @@ void sBridgeBuild(int32 nPage, std::vector<Row> & arRows)
     }
     if (nPage == D3GameOptions::KEYS)
     {
-        arRows.push_back(sHeading("Keys"));
+        arRows.push_back(sHeading("Клавиши"));
         for (int32 i = KEYS_KEY; i < KEYS_KEYS; i++)
         {
             CRefString sLabel, sHelp;
@@ -1876,7 +1876,7 @@ void sBridgeBuild(int32 nPage, std::vector<Row> & arRows)
             t.help = sPlain(sHelp);
             arRows.push_back(t);
         }
-        arRows.push_back(sHeading("Mouse buttons"));
+        arRows.push_back(sHeading("Кнопки мыши"));
         std::vector<std::string> arChoices;
         for (int32 i = 0; i < sKeysMouseCount(); i++)
         {
@@ -1894,9 +1894,9 @@ void sBridgeBuild(int32 nPage, std::vector<Row> & arRows)
         Row t;
         t.kind = Row::BUTTON;
         t.id = KEYS_RESET;
-        t.label = "Keys and mouse";
-        t.text = "Reset";
-        t.help = "Puts every key and mouse button back as it started: W A S D move, Space or Return accepts, Escape goes back.";
+        t.label = "Клавиши и мышь";
+        t.text = "Сброс";
+        t.help = "Возвращает все клавиши и кнопки мыши к исходным: W A S D — движение, Пробел или Enter — принять, Escape — назад.";
         t.confirm = true;
         arRows.push_back(t);
     }

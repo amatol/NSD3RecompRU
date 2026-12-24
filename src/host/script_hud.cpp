@@ -145,7 +145,7 @@ void Globe(ImDrawList * d, ImVec2 c, float u, float value, float maximum, bool l
     d->AddText(ImGui::GetFont(), ImGui::GetFontSize()*scale, p, IM_COL32_WHITE, label);
     Gem(d, {c.x,c.y+1.13f*r}, .35f*u);
     if (ImGui::IsWindowHovered() && ImGui::IsMouseHoveringRect({c.x-r,c.y-r},{c.x+r,c.y+r}))
-        ImGui::SetTooltip("%s   %.0f / %.0f", life ? "Life" : "Resource", value, maximum);
+        ImGui::SetTooltip("%s   %.0f / %.0f", life ? "Здоровье" : "Ресурс", value, maximum);
 }
 
 void ActionFrame()
@@ -279,9 +279,9 @@ void Slot(int i, int position, bool actionBar, bool previousSlot)
         bool above = p.y > 4 * font;
         ImGui::SetNextWindowPos(ImVec2(p.x + size/2, above ? p.y - 6 : end.y + 6),
                                 ImGuiCond_Always, ImVec2(0.5f, above ? 1.f : 0.f));
-        ImGui::SetTooltip("Slot %d   %s\n%s  |  %s", i + 1, skill.power ? skill.name : "Empty",
-                          keys, !skill.power ? "Unassigned" : skill.cooldown > 0 ? "Cooling down" :
-                          skill.active ? "Channeling" : ready ? (skill.channel ? "Hold to channel" : "Click to use") : "Unavailable");
+        ImGui::SetTooltip("Слот %d   %s\n%s  |  %s", i + 1, skill.power ? skill.name : "Пусто",
+                          keys, !skill.power ? "Не назначено" : skill.cooldown > 0 ? "Перезарядка" :
+                          skill.active ? "Поддерживается" : ready ? (skill.channel ? "Удерживайте для поддержания" : "Нажмите, чтобы применить") : "Недоступно");
     }
 }
 } // namespace

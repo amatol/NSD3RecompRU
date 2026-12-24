@@ -540,7 +540,7 @@ endif()
 # Kind: mod.
 d3_patch_source("X/Client/UserInterface/Console/UIConsoleMainMenu.cpp"
     --replace "    case OPTION_HELP: return StringListFetch(\"Console:Help\")$<SEMICOLON>"
-              "    case OPTION_HELP: return \"Designer Menu\"$<SEMICOLON> case OPTION_INSTALL: return \"Mods\"$<SEMICOLON>"
+              "    case OPTION_HELP: return \"Меню разработчика\"$<SEMICOLON> case OPTION_INSTALL: return \"Моды\"$<SEMICOLON>"
     --replace "    case OPTION_QUIT_DEMO:@D3_PATCH_NEWLINE@    case OPTION_HELP:@D3_PATCH_NEWLINE@"
               "    case OPTION_QUIT_DEMO:@D3_PATCH_NEWLINE@"
     --replace "    case OPTION_UNLOCK_FULL_GAME:@D3_PATCH_NEWLINE@    case OPTION_IMPORT_SAVE:"

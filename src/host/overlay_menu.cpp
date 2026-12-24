@@ -309,22 +309,22 @@ struct Page
 // Headings the overlay puts into long pages (the Options menu shows them as one list): before the
 // row with this label, or the first row after it shown with this renderer.
 const struct { const char * page; const char * before; const char * heading; } kHeadings[] = {
-    {"Video", "Windowed", "Window and frame rate"},
-    {"Video", "Anisotropic filtering", "Detail"},
-    {"Video", "Sharpen", "Upscaling and edges"},
-    {"Video", "Ambient occlusion", "Light and shade"},
-    {"Video", "Button prompts", "Prompts, text and co-op"},
-    {"Multiplayer", "LAN play", "Local play"},
-    {"Controller", "Button prompts", "Prompts and focus"},
-    {"Keyboard and mouse", "PC-style controls and HUD", "Switches"},
-    {"Gameplay", "Run speed", "Hero"},
-    {"Gameplay", "Camera distance", "Camera and controller"},
-    {"Gameplay", "Instant Town Portal", "Quicker"},
-    {"Gameplay", "Free Kanai's Cube recipes", "Items, gems and crafting"},
-    {"Gameplay", "No achievement banners", "Notices and HUD"},
-    {"Gameplay", "Ancient items", "Loot"},
-    {"Gameplay", "Challenge rifts", "Content and unlocks"},
-    {"Gameplay", "Developer keys F5 to F7 and F9", "Developer"},
+    {"Видео", "В окне", "Окно и частота кадров"},
+    {"Видео", "Анизотропная фильтрация", "Детализация"},
+    {"Видео", "Резкость", "Масштабирование и края"},
+    {"Видео", "Затенение окружения", "Свет и тени"},
+    {"Видео", "Подсказки кнопок", "Подсказки, текст и кооператив"},
+    {"Сетевая игра", "Игра по локальной сети", "Локальная игра"},
+    {"Геймпад", "Подсказки кнопок", "Подсказки и фокус"},
+    {"Клавиатура и мышь", "Управление и интерфейс как на ПК", "Переключатели"},
+    {"Геймплей", "Скорость бега", "Герой"},
+    {"Геймплей", "Дистанция камеры", "Камера и геймпад"},
+    {"Геймплей", "Мгновенный портал в город", "Быстрее"},
+    {"Геймплей", "Бесплатные рецепты Кубика Канаи", "Предметы, камни и ремесло"},
+    {"Геймплей", "Без баннеров достижений", "Уведомления и интерфейс"},
+    {"Геймплей", "Древние предметы", "Добыча"},
+    {"Геймплей", "Разломы испытаний", "Контент и разблокировки"},
+    {"Геймплей", "Клавиши разработчика F5–F7 и F9", "Для разработчиков"},
 };
 
 std::vector<Page> g_pages;
@@ -398,7 +398,7 @@ void AddGame(const char * name, int game)
     }
     Page page;
     page.name = name;
-    page.section = "Options";
+    page.section = "Настройки";
     page.game = game;
     g_pages.push_back(page);
 }
@@ -412,9 +412,9 @@ void AddScripts()
         return;
     }
     Page page;
-    page.name = "Scripts (beta)";
+    page.name = "Скрипты (бета)";
     page.scripts = true;
-    page.section = "Extras";
+    page.section = "Дополнительно";
     for (const auto & r : kD3ModScriptsRows)
     {
         Row row;
@@ -437,7 +437,7 @@ void RefreshScripts(Page & page)
     page.nextScripts = now + 1.0;
     page.rows.resize(sizeof kD3ModScriptsRows / sizeof kD3ModScriptsRows[0]);
     Row heading;
-    heading.label = "Scripts in " + D3ModScriptsFolder();
+    heading.label = "Скрипты в " + D3ModScriptsFolder();
     page.rows.push_back(heading);
     std::vector<D3ModScripts::Listed> listed;
     D3ModScriptsList(listed);
@@ -454,8 +454,8 @@ void RefreshScripts(Page & page)
     {
         Row none;
         none.kind = Row::BUTTON;
-        none.label = "No scripts yet: copy one from the examples folder into the scripts folder";
-        none.help = "The examples folder is inside the scripts folder. docs/mods/SCRIPTS.md is the guide.";
+        none.label = "Скриптов пока нет: скопируйте скрипт из папки examples в папку scripts";
+        none.help = "Папка examples находится внутри папки scripts. Руководство: docs/mods/SCRIPTS.md.";
         page.rows.push_back(none);
     }
 }
@@ -470,7 +470,7 @@ void AddPage(const Json & j, const std::string & file)
     Page page;
     page.name = j.Str("page");
     page.file = file;
-    page.section = "Menu files";
+    page.section = "Файлы меню";
     if (page.name.empty())
     {
         page.name = file;
@@ -573,32 +573,32 @@ void Load()
     // (with the rows the mods add to Video and Multiplayer), then the controls, then the Mods
     // pages, sub-pages listed under the page that opens them.
     using namespace D3GameOptions;
-    AddGame("Gameplay", GAMEPLAY);
-    AddBuiltIn("Options", "Video", kD3ModVideoRows, 0, VIDEO).gameHeading = "Brightness and subtitles";
-    AddGame("Sound", SOUND);
-    AddBuiltIn("Options", "Multiplayer", kD3ModMultiplayerRows, 0, MULTIPLAYER).gameHeading = "Matchmaking";
-    AddBuiltIn("Controls", "Controller", kD3ModControllerRows, 0, CONTROLLER);  // Mods: Controls
-    AddBuiltIn("Controls", "Keyboard and mouse", kD3ModKeyboardMouseRows, 0, KEYS).gameFirst = false;
-    AddBuiltIn("Controls", "Auto-cast skills", kD3ModAutoCastRows);
-    AddBuiltIn("Mods", "Gameplay", kD3ModGameplayRows);
-    AddBuiltIn("Mods", "Loot Filter", kD3ModLootRows);  // and the wishlist, overlay_loot.cpp
-    AddBuiltIn("Mods", "World and events", kD3ModWorldRows);
-    AddBuiltIn("Mods", "Nephalem Rift maps", kD3ModNephalemMapRows, 1);  // issue 507
-    AddBuiltIn("Mods", "Greater Rift maps", kD3ModGreaterMapRows, 1);
-    AddBuiltIn("Mods", "Looks", kD3ModLooksRows);
-    AddBuiltIn("Mods", "Classes: Crusader", kD3ModCrusaderRows);
-    AddBuiltIn("Mods", "Accessibility", kD3ModAccessibilityRows);
-    AddBuiltIn("Mods", "User Interface", kD3ModHudRows);
-    AddBuiltIn("Mods", "Buff Countdown", kD3ModBuffRows, 1);
-    AddBuiltIn("Mods", "Status", kD3ModStatusRows, 1);
-    AddBuiltIn("Mods", "Item Labels", kD3ModItemLabelRows, 1);
-    AddBuiltIn("Mods", "Item Label Options", kD3ModItemFilterRows, 2);
-    AddBuiltIn("Mods", "Map Overlay", kD3ModMapOverlayRows, 1);
-    AddBuiltIn("Mods", "Experimental", kD3ModExperimentalRows);
+    AddGame("Геймплей", GAMEPLAY);
+    AddBuiltIn("Настройки", "Видео", kD3ModVideoRows, 0, VIDEO).gameHeading = "Яркость и субтитры";
+    AddGame("Звук", SOUND);
+    AddBuiltIn("Настройки", "Сетевая игра", kD3ModMultiplayerRows, 0, MULTIPLAYER).gameHeading = "Подбор игр";
+    AddBuiltIn("Управление", "Геймпад", kD3ModControllerRows, 0, CONTROLLER);  // Mods: Controls
+    AddBuiltIn("Управление", "Клавиатура и мышь", kD3ModKeyboardMouseRows, 0, KEYS).gameFirst = false;
+    AddBuiltIn("Управление", "Автоприменение навыков", kD3ModAutoCastRows);
+    AddBuiltIn("Моды", "Геймплей", kD3ModGameplayRows);
+    AddBuiltIn("Моды", "Фильтр добычи", kD3ModLootRows);  // and the wishlist, overlay_loot.cpp
+    AddBuiltIn("Моды", "Мир и события", kD3ModWorldRows);
+    AddBuiltIn("Моды", "Карты нефалимских разломов", kD3ModNephalemMapRows, 1);  // issue 507
+    AddBuiltIn("Моды", "Карты великих разломов", kD3ModGreaterMapRows, 1);
+    AddBuiltIn("Моды", "Внешний вид", kD3ModLooksRows);
+    AddBuiltIn("Моды", "Классы: Крестоносец", kD3ModCrusaderRows);
+    AddBuiltIn("Моды", "Доступность", kD3ModAccessibilityRows);
+    AddBuiltIn("Моды", "Интерфейс", kD3ModHudRows);
+    AddBuiltIn("Моды", "Отсчёт баффов", kD3ModBuffRows, 1);
+    AddBuiltIn("Моды", "Статус", kD3ModStatusRows, 1);
+    AddBuiltIn("Моды", "Названия предметов", kD3ModItemLabelRows, 1);
+    AddBuiltIn("Моды", "Настройки названий предметов", kD3ModItemFilterRows, 2);
+    AddBuiltIn("Моды", "Карта поверх экрана", kD3ModMapOverlayRows, 1);
+    AddBuiltIn("Моды", "Экспериментальное", kD3ModExperimentalRows);
     {
         Page stats;  // no rows: overlay_stats.cpp draws it (issue 442)
-        stats.name = "Statistics";
-        stats.section = "Extras";
+        stats.name = "Статистика";
+        stats.section = "Дополнительно";
         g_pages.push_back(stats);
     }
     AddScripts();
@@ -764,7 +764,7 @@ void DrawSetting(const Row & row, int index)
     {
         bool on = sRowOn(tRow, false);
         const bool asking = g_confirm && strcmp(g_confirm, tRow.szName) == 0 && ImGui::GetTime() - g_confirmAt < 5;
-        std::string text = asking ? row.label + ": press again to turn off; heroes holding its items will not load" : row.label;
+        std::string text = asking ? row.label + ": нажмите ещё раз, чтобы отключить; герои с этими предметами не загрузятся" : row.label;
         if (ImGui::Checkbox((text + "##row").c_str(), &on))
         {
             if (!on && tRow.bSaved && !asking)
@@ -799,7 +799,7 @@ void DrawSetting(const Row & row, int index)
                                  : sRowOn(tRow, false) != sRowOn(tRow, true);
         if (changed)
         {
-            ImGui::TextDisabled("    takes effect when the game restarts");
+            ImGui::TextDisabled("    вступит в силу после перезапуска игры");
         }
     }
     ImGui::PopID();
@@ -843,7 +843,7 @@ void DrawGameRows(int page)
     }
     if (g_gameRows.empty())
     {
-        ImGui::TextDisabled("Reading the game's settings...");
+        ImGui::TextDisabled("Чтение настроек игры...");
         return;
     }
     for (size_t i = 0; i < g_gameRows.size(); i++)
@@ -908,7 +908,7 @@ void DrawGameRows(int page)
             help();
             ImGui::SameLine(ImGui::GetContentRegionAvail().x * 0.55f);
             const bool asking = r.confirm && g_gameConfirm == r.id && ImGui::GetTime() - g_gameConfirmAt < 5;
-            const std::string shown = asking ? "Press again: " + r.text : r.text.empty() ? std::string("no key") : r.text;
+            const std::string shown = asking ? "Нажмите ещё раз: " + r.text : r.text.empty() ? std::string("нет клавиши") : r.text;
             // "###": the same item whatever it shows, so the cursor stays on it as the text changes.
             if (ImGui::Button((shown + "###button").c_str(), ImVec2(-1, 0)))
             {
@@ -923,7 +923,7 @@ void DrawGameRows(int page)
                     GameChange(page, r.id, 1);
                     if (!r.confirm)
                     {
-                        r.text = "press a key";
+                        r.text = "нажмите клавишу";
                     }
                 }
             }
@@ -976,7 +976,7 @@ void DrawPage(const Page & page)
             if (!row.error.empty())
             {
                 ImGui::PushTextWrapPos(0);
-                ImGui::TextColored(ImVec4(1.0f, 0.55f, 0.45f, 1.0f), "    stopped: %s", row.error.c_str());
+                ImGui::TextColored(ImVec4(1.0f, 0.55f, 0.45f, 1.0f), "    остановлен: %s", row.error.c_str());
                 ImGui::PopTextWrapPos();
             }
             ImGui::PopID();
@@ -1002,11 +1002,11 @@ void DrawPage(const Page & page)
     {
         DrawGameRows(page.game);
     }
-    if (page.file.empty() && page.name == "Loot Filter")
+    if (page.file.empty() && page.name == "Фильтр добычи")
     {
         D3OverlayLootWishlist();
     }
-    if (page.file.empty() && page.name == "Statistics")
+    if (page.file.empty() && page.name == "Статистика")
     {
         D3OverlayStats();
     }
@@ -1028,7 +1028,7 @@ void D3OverlayMenu(bool & open)
     const ImGuiIO & io = ImGui::GetIO();
     ImGui::SetNextWindowPos(ImVec2(io.DisplaySize.x * 0.5f, io.DisplaySize.y * 0.5f), ImGuiCond_FirstUseEver, ImVec2(0.5f, 0.5f));
     ImGui::SetNextWindowSize(ImVec2(io.DisplaySize.x * 0.6f, io.DisplaySize.y * 0.72f), ImGuiCond_FirstUseEver);
-    if (!ImGui::Begin("Options and mods  (F10, or the controller's two middle buttons, closes)###overlay", nullptr, ImGuiWindowFlags_NoCollapse))
+    if (!ImGui::Begin("Настройки и моды  (F10 или две средние кнопки геймпада — закрыть)###overlay", nullptr, ImGuiWindowFlags_NoCollapse))
     {
         ImGui::End();
         return;
@@ -1127,25 +1127,25 @@ void D3OverlayMenu(bool & open)
     }
     for (const std::string & p : g_problems)
     {
-        ImGui::TextColored(ImVec4(1.0f, 0.55f, 0.45f, 1.0f), "Menu file %s", p.c_str());
+        ImGui::TextColored(ImVec4(1.0f, 0.55f, 0.45f, 1.0f), "Ошибка в файле меню: %s", p.c_str());
     }
     ImGui::EndChild();
 
     // The help line, then the buttons.
     ImGui::PushTextWrapPos(0);
-    ImGui::TextDisabled("%s", g_help.empty() ? "Left and Right (or L1 and R1) change page. The confirm button chooses, back closes."
+    ImGui::TextDisabled("%s", g_help.empty() ? "Влево и вправо (или L1 и R1) меняют страницу. Кнопка подтверждения выбирает, «назад» закрывает."
                                                 : g_help.c_str());
     ImGui::PopTextWrapPos();
     ImGui::SetCursorPosY(ImGui::GetWindowHeight() - ImGui::GetFrameHeightWithSpacing() - ImGui::GetStyle().WindowPadding.y * 0.5f);
     s_onButtons = false;
-    if (ImGui::Button("Reload menu files"))
+    if (ImGui::Button("Перезагрузить файлы меню"))
     {
         Load();
     }
     s_onButtons |= ImGui::IsItemFocused();
     ImGui::SameLine();
     const bool asking = g_restartAskedAt > 0 && ImGui::GetTime() - g_restartAskedAt < 5;
-    if (ImGui::Button(asking ? "Press again to restart" : "Restart now"))
+    if (ImGui::Button(asking ? "Нажмите ещё раз для перезапуска" : "Перезапустить сейчас"))
     {
         if (asking)
         {
@@ -1158,7 +1158,7 @@ void D3OverlayMenu(bool & open)
     }
     s_onButtons |= ImGui::IsItemFocused();
     ImGui::SameLine();
-    if (ImGui::Button("Close"))
+    if (ImGui::Button("Закрыть"))
     {
         open = false;
     }

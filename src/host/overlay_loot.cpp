@@ -221,9 +221,9 @@ std::string Summary(const Wish & wish)
     int stats = 0;
     for (int i = 0; i < kStatCount; i++) stats += (wish.stats >> i) & 1;
     std::string text = wish.display;
-    if (wish.ancient == 1) text += "  (ancient or primal)";
-    if (wish.ancient == 2) text += "  (primal)";
-    if (stats) text += "  with " + std::to_string(stats) + (stats == 1 ? " stat" : " stats");
+    if (wish.ancient == 1) text += "  (древний или первозданный)";
+    if (wish.ancient == 2) text += "  (первозданный)";
+    if (stats) text += "  характеристик: " + std::to_string(stats);
     return text;
 }
 
@@ -237,14 +237,14 @@ void D3OverlayLootWishlist()
     bool changed = false;
 
     ImGui::Spacing();
-    ImGui::SeparatorText("Wishlist");
+    ImGui::SeparatorText("Список желаний");
     ImGui::PushTextWrapPos(0);
-    ImGui::TextDisabled("These items are always picked up and never salvaged, whatever the rows above say, and a message shows when one drops. "
-                        "Open one to ask for an ancient or primal one, or for stats it must have.");
+    ImGui::TextDisabled("Эти предметы всегда подбираются и никогда не разбираются, что бы ни было указано в строках выше, а при их выпадении появляется сообщение. "
+                        "Откройте предмет, чтобы запросить древний или первозданный, либо нужные характеристики.");
     ImGui::PopTextWrapPos();
     if (g_wishes.empty())
     {
-        ImGui::TextDisabled("    Nothing yet: add items below.");
+        ImGui::TextDisabled("    Пока ничего нет: добавьте предметы ниже.");
     }
     int remove = -1;
     for (size_t w = 0; w < g_wishes.size(); w++)
@@ -259,12 +259,12 @@ void D3OverlayLootWishlist()
         }
         if (ImGui::TreeNode("wish", "%s", Summary(wish).c_str()))
         {
-            static const char * const ranks[] = {"Any", "Ancient or primal", "Primal only"};
-            if (ImGui::Combo("Ancient", &wish.ancient, ranks, 3))
+            static const char * const ranks[] = {"Любой", "Древний или первозданный", "Только первозданный"};
+            if (ImGui::Combo("Древность", &wish.ancient, ranks, 3))
             {
                 changed = true;
             }
-            ImGui::TextDisabled("Only keep ones with all of these stats:");
+            ImGui::TextDisabled("Оставлять только с всеми этими характеристиками:");
             if (ImGui::BeginTable("stats", 2))
             {
                 for (int i = 0; i < kStatCount; i++)
@@ -279,7 +279,7 @@ void D3OverlayLootWishlist()
                 }
                 ImGui::EndTable();
             }
-            if (ImGui::Button("Remove from wishlist"))
+            if (ImGui::Button("Убрать из списка желаний"))
             {
                 remove = static_cast<int>(w);
             }
@@ -294,22 +294,22 @@ void D3OverlayLootWishlist()
     }
 
     ImGui::Spacing();
-    ImGui::SeparatorText("Add an item");
+    ImGui::SeparatorText("Добавить предмет");
     if (!g_haveCatalog)
     {
         ImGui::PushTextWrapPos(0);
-        ImGui::TextDisabled(D3ModLootCatalog ? "The list of items shows once you're playing a hero: open this page again in a game."
-                                             : "This build has no game to list items from.");
+        ImGui::TextDisabled(D3ModLootCatalog ? "Список предметов появится, когда вы начнёте играть героем: откройте эту страницу снова в игре."
+                                             : "В этой сборке нет игры, из которой можно взять список предметов.");
         ImGui::PopTextWrapPos();
     }
     else
     {
-        std::string current = g_type == 0 ? "Every type" : g_types[g_type - 1];
-        if (ImGui::BeginCombo("Type", current.c_str()))
+        std::string current = g_type == 0 ? "Все типы" : g_types[g_type - 1];
+        if (ImGui::BeginCombo("Тип", current.c_str()))
         {
             for (int t = 0; t <= static_cast<int>(g_types.size()); t++)
             {
-                const std::string label = t == 0 ? "Every type" : g_types[t - 1];
+                const std::string label = t == 0 ? "Все типы" : g_types[t - 1];
                 if (ImGui::Selectable(label.c_str(), g_type == t))
                 {
                     g_type = t;
@@ -317,7 +317,7 @@ void D3OverlayLootWishlist()
             }
             ImGui::EndCombo();
         }
-        ImGui::InputTextWithHint("Search", "part of the name, such as oculus", g_search, sizeof g_search);
+        ImGui::InputTextWithHint("Поиск", "часть названия, например oculus", g_search, sizeof g_search);
         const std::string search = Lower(Trim(g_search));
         int shown = 0, matched = 0;
         for (const auto & item : g_catalog)
@@ -330,7 +330,7 @@ void D3OverlayLootWishlist()
             bool wished = false;
             for (const Wish & wish : g_wishes) wished = wished || wish.display == item.display;
             ImGui::PushID(shown);
-            const std::string label = item.display + "  (" + item.rarity + ", " + item.type + ")" + (wished ? "  - on your wishlist" : "");
+            const std::string label = item.display + "  (" + item.rarity + ", " + item.type + ")" + (wished ? "  — в списке желаний" : "");
             if (ImGui::Selectable(label.c_str(), wished) && !wished)
             {
                 Wish wish;
@@ -345,11 +345,11 @@ void D3OverlayLootWishlist()
         }
         if (matched > shown)
         {
-            ImGui::TextDisabled("...and %d more: choose a type or search to narrow the list.", matched - shown);
+            ImGui::TextDisabled("...и ещё %d: выберите тип или найдите по названию, чтобы сузить список.", matched - shown);
         }
         else if (matched == 0)
         {
-            ImGui::TextDisabled("No item matches.");
+            ImGui::TextDisabled("Ничего не найдено.");
         }
     }
     if (changed)

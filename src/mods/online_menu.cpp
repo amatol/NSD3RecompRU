@@ -238,8 +238,8 @@ void StartCheck()
     }
     NotificationCreationParams tParams;
     tParams.nControllerIndex = g.controller;
-    tParams.uszTitle = "Online";
-    const std::string message = "Connecting to " + Shown(g.address) + "...";
+    tParams.uszTitle = "Сеть";
+    const std::string message = "Подключение к " + Shown(g.address) + "...";
     tParams.uszMessage = message.c_str();
     g.waiting = Manager().SetMessageOnlyNotification(tParams);
     g.checking = true;
@@ -257,8 +257,8 @@ void OnPasscode(bool accepted, const char * text)
 
 void AskPasscode()
 {
-    const std::string message = "Type the passcode for " + Shown(g.address) + ".";
-    if (!D3TextPromptShow(g.controller, "Passcode", message.c_str(), "", 64, true, OnPasscode))
+    const std::string message = "Введите код доступа для " + Shown(g.address) + ".";
+    if (!D3TextPromptShow(g.controller, "Код доступа", message.c_str(), "", 64, true, OnPasscode))
     {
         fprintf(stderr, "online: cannot ask for the passcode now\n");
     }
@@ -356,7 +356,7 @@ void Chosen()
     d3_ps4_lan_set(0);
     fprintf(stderr, "online: chose '%s' (%s)\n", s.name.c_str(), Shown(s.address).c_str());
     D3OnlineUseLocalCommunication();
-    Tell("Online", "Connected to " + s.name + ". Its game is listed with the games nearby.", Button<Nothing>(), NULL);
+    Tell("Сеть", "Подключено к " + s.name + ". Его игра видна среди ближайших игр.", Button<Nothing>(), NULL);
 }
 
 void Checked()
@@ -385,22 +385,22 @@ void Checked()
         Chosen();
         break;
     case D3_ONLINE_NEW_KEY:
-        Tell("New server",
-             "This is the first visit to " + Shown(g.address) + ". Its key's fingerprint is " + r.fingerprint +
-                 ". Check it with the server's owner. Trust this server?",
+        Tell("Новый сервер",
+             "Это первое подключение к " + Shown(g.address) + ". Отпечаток его ключа: " + r.fingerprint +
+                 ". Сверьте его с владельцем сервера. Доверять этому серверу?",
              Button<OnTrust>(), &kCancel);
         break;
     case D3_ONLINE_WRONG_CODE:
-        Tell("Wrong passcode", "The server refused the passcode. Type it again?", Button<OnRetryPasscode>(), &kCancel);
+        Tell("Неверный код доступа", "Сервер отклонил код доступа. Ввести ещё раз?", Button<OnRetryPasscode>(), &kCancel);
         break;
     case D3_ONLINE_KEY_CHANGED:
-        Tell("Server key changed",
-             "The server at " + Shown(g.address) + " is not the one you trusted before (its key's fingerprint is now " +
-                 r.fingerprint + "). If its owner made a new key, remove the server and add it again.",
+        Tell("Ключ сервера изменился",
+             "Сервер " + Shown(g.address) + " — не тот, которому вы доверяли раньше (теперь отпечаток ключа " +
+                 r.fingerprint + "). Если владелец создал новый ключ, удалите сервер и добавьте его заново.",
              Button<Nothing>(), NULL);
         break;
     default:
-        Tell("Cannot connect", "Cannot connect to " + Shown(g.address) + ": " + r.message, Button<Nothing>(), NULL);
+        Tell("Не удаётся подключиться", "Не удаётся подключиться к " + Shown(g.address) + ": " + r.message, Button<Nothing>(), NULL);
         break;
     }
 }
@@ -441,7 +441,7 @@ void AskRemove()
     const Server & s = g_list[g.removing];
     const NotificationCallback no = Button<OnRemoveNo>();
     const std::string shown = s.name.empty() || s.name == Shown(s.address) ? Shown(s.address) : s.name + " (" + Shown(s.address) + ")";
-    Tell("Remove an online server", "Remove " + shown + " from the list?", Button<OnRemoveYes>(), &no);
+    Tell("Удалить сетевой сервер", "Удалить " + shown + " из списка?", Button<OnRemoveYes>(), &no);
 }
 
 // LAN addresses: kept, then Local Communication (which asks them) is chosen.
@@ -471,7 +471,7 @@ void OnPeers(bool accepted, const char * text)
     }
     if (!d3_lan_peers_set(peers.c_str()))
     {
-        Tell("LAN addresses", "Cannot save the LAN addresses in the save folder.", Button<Nothing>(), NULL);
+        Tell("Адреса локальной сети", "Не удаётся сохранить адреса локальной сети в папке сохранений.", Button<Nothing>(), NULL);
         return;
     }
     g_chosen.clear();
@@ -482,9 +482,9 @@ void OnPeers(bool accepted, const char * text)
     {
         shown.replace(at, 1, ", ");
     }
-    Tell("LAN addresses",
-         peers.empty() ? std::string("No LAN addresses: Local Communication finds games on this network only.")
-                       : "Local Communication now also asks " + shown + " for games. Their games are listed with the games nearby.",
+    Tell("Адреса локальной сети",
+         peers.empty() ? std::string("Адресов локальной сети нет: локальная связь ищет игры только в этой сети.")
+                       : "Локальная связь теперь также запрашивает игры у " + shown + ". Их игры видны среди ближайших игр.",
          Button<Nothing>(), NULL);
 }
 
@@ -492,9 +492,9 @@ void AskPeers()
 {
     char current[1024];
     d3_lan_peers_get(current, sizeof(current));
-    if (!D3TextPromptShow(g.controller, "LAN addresses",
-                          "Type the addresses of other players' computers or phones, separated by commas (host or host:port). "
-                          "For a VPN such as Tailscale, where games are not found by themselves. Leave it empty for none.",
+    if (!D3TextPromptShow(g.controller, "Адреса локальной сети",
+                          "Введите адреса компьютеров или телефонов других игроков через запятую (хост или хост:порт). "
+                          "Для VPN вроде Tailscale, где игры не находятся сами. Оставьте пустым, чтобы убрать все.",
                           current, 200, false, OnPeers))
     {
         fprintf(stderr, "online: cannot ask for the LAN addresses now\n");
@@ -573,10 +573,10 @@ void D3OnlineMenuLabel(int index, CRefString & sText)
         }
         break;
     case KIND_ADD:
-        sText = "Add online server";
+        sText = "Добавить сетевой сервер";
         break;
     case KIND_REMOVE:
-        sText = "Remove an online server";
+        sText = "Удалить сетевой сервер";
         break;
     case KIND_PEERS:
     {
@@ -594,24 +594,24 @@ void D3OnlineMenuLabel(int index, CRefString & sText)
             }
             p = end ? end + 1 : p + one.size();
         }
-        std::string label = "LAN addresses (for VPNs)";
+        std::string label = "Адреса локальной сети (VPN)";
         if (!all.empty())
         {
-            label = "LAN addresses: " + all[0];
+            label = "Адреса сети: " + all[0];
             if (all.size() > 1)
             {
                 label += " +" + std::to_string(all.size() - 1);
             }
             if (label.size() > 32)
             {
-                label = "LAN addresses (" + std::to_string(all.size()) + ")";
+                label = "Адреса сети (" + std::to_string(all.size()) + ")";
             }
         }
         sText = label.c_str();
         break;
     }
     case KIND_PS4_LAN:
-        sText = "LAN Play (PS4)";
+        sText = "Игра по сети (PS4)";
         break;
     case KIND_LOCAL:
         break;
@@ -698,8 +698,8 @@ void D3OnlineMenuStart()
         break;
     case KIND_ADD:
         g.probing = false;
-        if (!D3TextPromptShow(g.controller, "Add online server",
-                              "Type the server's address (host or host:port), or the link its owner gave you.", "", 200, false,
+        if (!D3TextPromptShow(g.controller, "Добавить сетевой сервер",
+                              "Введите адрес сервера (хост или хост:порт) или ссылку, которую дал его владелец.", "", 200, false,
                               OnAddress))
         {
             fprintf(stderr, "online: cannot ask for the address now\n");
