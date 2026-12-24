@@ -26,6 +26,7 @@
 #include "script_hud.h"
 #endif
 #include "keys.h"
+#include "startup.h"
 #include "compat/d3_mod_settings.h"
 
 #include <SDL.h>
@@ -43,6 +44,7 @@ extern "C" void d3_ios_attach_window(SDL_Window * window);
 #include <stdlib.h>
 #include <string.h>
 #include <strings.h>
+#include <unistd.h>
 
 #include <algorithm>
 #include <atomic>
@@ -1511,6 +1513,39 @@ void OnKeyDown(SDL_Scancode key, Uint16 mod, bool repeat)
 #define D3_WINDOW_RENDERER 0
 #endif
 
+void d3_window_no_graphics(const char * detail)
+{
+    fprintf(stderr, "graphics: the game can't draw here (%s); ending\n", detail);
+    fflush(stderr);
+    d3_startup_ended();
+    // No setting is to blame, so the next start keeps them. Before the box, which may be left open
+    // and the game ended from outside.
+    d3_mods_clean_exit();
+    const char * hidden = getenv("D3_WINDOW_HIDDEN");
+    if (!hidden || atoi(hidden) == 0)
+    {
+        std::string text =
+            "The game can't draw on this device. It needs a graphics card and driver with Vulkan 1.3.\n\n"
+#ifdef _WIN32
+            "Update the graphics driver from NVIDIA, AMD or Intel's website, restart the PC and try again. "
+            "On a PC with two graphics chips, make sure the game uses the faster one.\n\n"
+            "Intel graphics older than 6th gen (such as HD Graphics 4400) have no Vulkan driver for Windows, "
+            "so the game can't run on them.\n\n"
+#else
+            "Update the graphics driver and try again.\n\n"
+#endif
+            "Details: ";
+        text += detail;
+        if (g_window)
+        {
+            SDL_HideWindow(g_window);   // it may cover the screen, and the message with it
+        }
+        SDL_ShowSimpleMessageBox(SDL_MESSAGEBOX_ERROR, "Diablo III (NSD3Recomp)", text.c_str(), nullptr);
+    }
+    fflush(nullptr);
+    _exit(1);   // not a crash to tools/crash_report.py
+}
+
 void d3_window_create(void)
 {
     if (g_started || getenv("D3_HEADLESS"))
@@ -1559,6 +1594,12 @@ void d3_window_create(void)
     if (!g_window)
     {
         fprintf(stderr, "No window: %s\n", SDL_GetError());
+#ifdef D3_VULKAN
+        // Without a window the game would run on unseen, with sound, until it was ended from
+        // outside (issue 533: Windows has no Vulkan driver for Intel graphics before 6th gen).
+        const std::string error = SDL_GetError();
+        d3_window_no_graphics(error.c_str());
+#endif
     }
 #if defined(__APPLE__) && !defined(D3_VULKAN)
     else

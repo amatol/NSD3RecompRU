@@ -418,6 +418,7 @@ static const char * const kD3ModHudRows[][3] = {
     {"Item Durability", "on item_durability", "Always show durability in item details, not only when an item is nearly broken."},
     {"Compact Inventory", "on compact_inventory", "Show five rows in the inventory instead of four."},
     {"Menu Wrap", "on menu_wrap", "Up on the first entry of a menu goes to the last, and down on the last to the first."},
+    {"D-pad on Maps", "on map_dpad", "The D-pad moves around the World and Act maps, as the left stick does."},
 };
 
 // The F10 overlay's "Keyboard and mouse" page: the switches of the Options menu's "Mods: Keyboard

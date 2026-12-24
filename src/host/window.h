@@ -34,8 +34,13 @@ void d3_controller_scheme_default(const char * scheme);
 // mod calls it once the game's file list shows the PS4's archives. Any thread.
 void d3_set_ps4_data(void);
 
-// Opens the window. Does nothing when D3_HEADLESS is set or no display is available.
+// Opens the window. Does nothing when D3_HEADLESS is set or no display is available. Ends the
+// game (d3_window_no_graphics) when there is a display but no Vulkan driver to draw to it.
 void d3_window_create(void);
+// Vulkan can't draw to the window: tells the player what the game needs, in a message box
+// (only in the log with D3_WINDOW_HIDDEN), and ends the game with exit code 1. <detail> is the
+// technical reason. Main thread.
+void d3_window_no_graphics(const char * detail) __attribute__((noreturn));
 
 // The window's Metal layer (a CAMetalLayer), or null when there is no window.
 void * d3_window_metal_layer(void);

@@ -461,6 +461,15 @@
     "pattern": "^1$"
   },
   {
+    "id": "D3_MOD_MAP_DPAD",
+    "title": "D-pad on the maps",
+    "group": "Extras",
+    "description": "The D-pad moves between acts on the World map and waypoints on the Act map, as the left stick does. On by default.",
+    "type": "toggle",
+    "default": "1",
+    "pattern": "^1$"
+  },
+  {
     "id": "D3_MOD_PARTIAL_PICKUP",
     "title": "Pick up what fits",
     "group": "Extras",

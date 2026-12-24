@@ -24,7 +24,8 @@ tiles, instead of four; it applies live without a restart. The BAG Cosmetics cat
 their stock four full-height rows, and the rift entry lists are unaffected. **Menu Wrap**
 (issue #275) makes the Options, Mods and other menu lists wrap: up on the first entry goes to
 the last, down on the last goes to the first. Only a new press wraps, so holding the D-pad or
-stick still stops at the end. **Map Overlay** (issue #293) shows a see-through map centred on
+stick still stops at the end. **D-pad on Maps** (issue #581) lets the D-pad move between acts on
+the World map and waypoints on the Act map, as the left stick does. **Map Overlay** (issue #293) shows a see-through map centred on
 your hero that stays up while you play, like the PC game's Tab map: turn on **Enable**, then
 press **M** on the keyboard, or click the stick chosen as **Controller Button** (None, L3 or
 R3), to show or hide it. The click only toggles the map while you play: in menus it does what
@@ -32,11 +33,11 @@ it always did (L3 Unequip and R3 Junk in the inventory), and clicking both stick
 still opens Mods. **Transparency**, **Size** (an oval with soft edges; Whole Screen fades only
 at the corners) and **Zoom** (Matches the World lines the map's walls up with the game's; the others show more of the area) apply at once.
 The hero keeps moving and fighting while it is up. It is drawn from the HUD's corner minimap,
-so it hides with the HUD in menus, and doesn't show with the Hide HUD mod. Menu Wrap is on by default (setting `menu_wrap`, build option
-`D3_MOD_MENU_WRAP`); the others are off by default;
+so it hides with the HUD in menus, and doesn't show with the Hide HUD mod. Menu Wrap and D-pad on Maps are on by default (settings `menu_wrap`
+and `map_dpad`, build options `D3_MOD_MENU_WRAP` and `D3_MOD_MAP_DPAD`); the others are off by default;
 settings `buff_countdown`, `buff_countdown_color`, `buff_countdown_inside`, `xbox_art`, `pc_fonts`,
 `pcf_corner_info`, `pcf_corner_show_time`, `pcf_corner_time_format`, `anointed_item_level`, `item_durability`,
-`compact_inventory`, `menu_wrap`, `item_labels`, `item_filter_gold`, `item_filter_crafting`,
+`compact_inventory`, `menu_wrap`, `map_dpad`, `item_labels`, `item_filter_gold`, `item_filter_crafting`,
 `item_filter_gems`, `item_filter_special`, `item_filter_inferior`, `item_filter_normal`,
 `item_filter_magic`, `item_filter_rare`, `item_filter_legendary`, `item_filter_set`,
 `map_overlay`, `map_overlay_button`, `map_overlay_alpha`, `map_overlay_size`, `map_overlay_zoom`.

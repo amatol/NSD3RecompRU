@@ -32,3 +32,85 @@ Act D3ModZoneMapAct(SNO, Act);
         return "WaypointMap_ButtonTownUp";
     }
 @@ end
+
+# The d-pad on the World and Act maps (setting map_dpad, issue #581): the console moves between
+# acts and waypoints with the left stick only. The d-pad's direction, diagonals too, stands in for
+# the stick's while the stick is at rest. A new press moves at once; held, it repeats every 0.3 s
+# as the stick does. The stick's 0.7 radians either side leaves gaps between four directions, so
+# when nothing is that close the d-pad looks up to 1.2 radians either side.
+@@ patch mod
+@@ find
+static void sUpdateLeftStickInput()
+{
+
+    static const Vector2D VECTOR_X_AXIS(1.0f, 0.0f);
+    static const float TARGET_ANGLE = 0.7f;
+@@ replace
+// The d-pad's direction as the stick would give it (right and up positive), or zero. Its
+// buttons are 8 up, 9 down, 10 left and 11 right (GameSwig.h).
+static Vector2D sD3ModMapDPad(const ControllerFrameState & tFrame)
+{
+    const float flX = (tFrame.IsButtonDown(11) ? 1.0f : 0.0f) - (tFrame.IsButtonDown(10) ? 1.0f : 0.0f);
+    const float flY = (tFrame.IsButtonDown(8) ? 1.0f : 0.0f) - (tFrame.IsButtonDown(9) ? 1.0f : 0.0f);
+    return Vector2D(flX, flY);
+}
+
+static void sUpdateLeftStickInput()
+{
+
+    static const Vector2D VECTOR_X_AXIS(1.0f, 0.0f);
+    float TARGET_ANGLE = 0.7f;
+@@ end
+
+@@ patch mod
+@@ find
+    if (::Console::ControllerUtils::LStickIsInDeadZone(sgtWaypointMapGlobals.nControllerIndex, FALSE))
+    {
+        sgtWaypointMapGlobals.bTargetChanged = FALSE;
+        return;
+    }
+
+    if (Blizzard::Time::Milliseconds() - sgtWaypointMapGlobals.nTargetChangedTime < TARGET_CHANGE_DELAY_MS)
+@@ replace
+    const ControllerState & tD3ModPad = InputGetCurrentState(INPUTCONTEXT_DEFAULT).tControllerState[sgtWaypointMapGlobals.nControllerIndex];
+    Vector2D vecD3ModDPad(0.0f, 0.0f);
+    BOOL bD3ModNewPress = FALSE;
+    if (::Console::ControllerUtils::LStickIsInDeadZone(sgtWaypointMapGlobals.nControllerIndex, FALSE))
+    {
+        if (d3_mod_on("map_dpad"))
+        {
+            vecD3ModDPad = sD3ModMapDPad(tD3ModPad.tCurrentFrame);
+            const Vector2D vecBefore = sD3ModMapDPad(tD3ModPad.tPrevFrame);
+            bD3ModNewPress = vecBefore.x == 0.0f && vecBefore.y == 0.0f;
+        }
+        if (vecD3ModDPad.x == 0.0f && vecD3ModDPad.y == 0.0f)
+        {
+        sgtWaypointMapGlobals.bTargetChanged = FALSE;
+        return;
+        }
+    }
+    const BOOL bD3ModDPad = vecD3ModDPad.x != 0.0f || vecD3ModDPad.y != 0.0f;
+
+    if (!bD3ModNewPress && Blizzard::Time::Milliseconds() - sgtWaypointMapGlobals.nTargetChangedTime < TARGET_CHANGE_DELAY_MS)
+@@ end
+
+@@ patch mod
+@@ find
+    vecLeftStick.y = -vecLeftStick.y;
+@@ replace
+    if (bD3ModDPad)
+    {
+        vecLeftStick = vecD3ModDPad;
+    }
+    vecLeftStick.y = -vecLeftStick.y;
+@@ end
+
+@@ patch mod
+@@ find
+    const Vector2D vecSourcePos = sgtWaypointMapGlobals.arMapTargets[sgtWaypointMapGlobals.nTargetWaypointIndex].vecPosition;
+    for (int32 i = 0; i < sgtWaypointMapGlobals.arMapTargets.size(); i++)
+@@ replace
+    const Vector2D vecSourcePos = sgtWaypointMapGlobals.arMapTargets[sgtWaypointMapGlobals.nTargetWaypointIndex].vecPosition;
+    for (int32 nD3ModPass = 0; nD3ModPass < (bD3ModDPad ? 2 : 1) && nSelectedTarget == -1; nD3ModPass++, TARGET_ANGLE = 1.2f)
+    for (int32 i = 0; i < sgtWaypointMapGlobals.arMapTargets.size(); i++)
+@@ end

@@ -5822,6 +5822,15 @@ bool HasExtension(const std::vector<VkExtensionProperties> & list, const char * 
     return false;
 }
 
+// Vulkan can't draw to the open window: the player is told and the game ends, rather than
+// running on unseen (issue 533).
+[[noreturn]] void CannotStart(const std::string & why)
+{
+    fprintf(stderr, "vulkan: %s\n", why.c_str());
+    d3_window_no_graphics(why.c_str());
+}
+
+// False when there is no window. Ends the game when there is one that Vulkan can't draw to.
 bool Start()
 {
     SDL_Window * window = static_cast<SDL_Window *>(d3_window_sdl());
@@ -5832,8 +5841,7 @@ bool Start()
     vkGetInstanceProcAddr = reinterpret_cast<PFN_vkGetInstanceProcAddr>(SDL_Vulkan_GetVkGetInstanceProcAddr());
     if (!vkGetInstanceProcAddr)
     {
-        fprintf(stderr, "vulkan: no Vulkan loader (%s); nothing will be drawn\n", SDL_GetError());
-        return false;
+        CannotStart(std::string("no Vulkan loader: ") + SDL_GetError());
     }
 #define D3_VK_LOAD_GLOBAL(name) name = reinterpret_cast<PFN_##name>(vkGetInstanceProcAddr(VK_NULL_HANDLE, #name));
     D3_VK_GLOBAL(D3_VK_LOAD_GLOBAL)
@@ -5872,15 +5880,13 @@ bool Start()
     }
     if (vkCreateInstance(&ici, nullptr, &g_instance) != VK_SUCCESS)
     {
-        fprintf(stderr, "vulkan: no Vulkan 1.3 instance; nothing will be drawn\n");
-        return false;
+        CannotStart("no Vulkan 1.3 instance");
     }
 #define D3_VK_LOAD_INSTANCE(name) name = reinterpret_cast<PFN_##name>(vkGetInstanceProcAddr(g_instance, #name));
     D3_VK_INSTANCE(D3_VK_LOAD_INSTANCE)
     if (!SDL_Vulkan_CreateSurface(window, g_instance, &g_surface))
     {
-        fprintf(stderr, "vulkan: no surface for the window: %s\n", SDL_GetError());
-        return false;
+        CannotStart(std::string("no surface for the window: ") + SDL_GetError());
     }
     // A GPU with Vulkan 1.3 and a queue that draws and presents; discrete ones first.
     uint32_t count = 0;
@@ -5920,8 +5926,7 @@ bool Start()
     }
     if (!g_gpu)
     {
-        fprintf(stderr, "vulkan: no GPU with Vulkan 1.3 that can draw to the window; nothing will be drawn\n");
-        return false;
+        CannotStart("no GPU with Vulkan 1.3 that can draw to the window");
     }
     vkGetPhysicalDeviceProperties(g_gpu, &g_gpuProps);
     vkGetPhysicalDeviceMemoryProperties(g_gpu, &g_memory);
@@ -6047,8 +6052,7 @@ bool Start()
     dci.pEnabledFeatures = &want;
     if (vkCreateDevice(g_gpu, &dci, nullptr, &g_device) != VK_SUCCESS)
     {
-        fprintf(stderr, "vulkan: could not open the GPU; nothing will be drawn\n");
-        return false;
+        CannotStart("could not open the GPU");
     }
 #define D3_VK_LOAD_DEVICE(name) name = reinterpret_cast<PFN_##name>(vkGetDeviceProcAddr(g_device, #name));
     D3_VK_DEVICE(D3_VK_LOAD_DEVICE)
@@ -6237,8 +6241,8 @@ extern "C" const d3_nvn_entry d3_nvn_metal_overrides[] = {
     {nullptr, nullptr},
 };
 
-// Sets Vulkan up on the host window. False when there is no window (headless runs) or no
-// usable GPU, in which case the do-nothing driver handles everything.
+// Sets Vulkan up on the host window. False when there is no window (headless runs), in which
+// case the do-nothing driver handles everything. With no usable GPU the game ends (CannotStart).
 extern "C" int d3_nvn_metal_start(void)
 {
     return Start() ? 1 : 0;
