@@ -1279,6 +1279,11 @@ list(APPEND D3_DECOMP_SOURCES "${PROJECT_SOURCE_DIR}/src/mods/classless.cpp")
 # Kind: mod.
 list(APPEND D3_DECOMP_SOURCES "${PROJECT_SOURCE_DIR}/src/mods/ai_heroes.cpp")
 
+# Autonomous closed-loop playtest bot (D3_PLAYTEST; issue #574). Off by default, no Mods menu
+# entry. Its hook is in patches/X/Client/Input/InputNX64.cpp.patch.
+# Kind: mod.
+list(APPEND D3_DECOMP_SOURCES "${PROJECT_SOURCE_DIR}/src/mods/playtest.cpp")
+
 # Uncapped blood shards (setting uncapped_blood_shards; issue #357): blood shards have no cap,
 # like gold and crafting materials. The game's cap (500 + 10 per solo Greater Rift level, the
 # item's stack size) comes from ItemGetMaxStackSize, which every pickup, reward, loot stack and

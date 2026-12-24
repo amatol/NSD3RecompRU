@@ -11,7 +11,7 @@
 @@ find
     if ( sCSAIsActive() )
 @@ replace
-    { void D3ModMouseUpdate(); void D3ModOptionsKeysPoll(); void D3ModPcControlsUpdate(); void D3ModAiHeroesUpdate(); bool D3ModExiting(); if (!D3ModExiting()) { D3ModAiHeroesUpdate(); D3ModOptionsKeysPoll(); D3ModPcControlsUpdate(); D3ModMouseUpdate(); } } if ( sCSAIsActive() )
+    { void D3ModMouseUpdate(); void D3ModOptionsKeysPoll(); void D3ModPcControlsUpdate(); void D3ModAiHeroesUpdate(); void D3ModPlaytestUpdate(); bool D3ModExiting(); if (!D3ModExiting()) { D3ModAiHeroesUpdate(); D3ModPlaytestUpdate(); D3ModOptionsKeysPoll(); D3ModPcControlsUpdate(); D3ModMouseUpdate(); } } if ( sCSAIsActive() )
 @@ end
 
 # Toggle channelled skills (src/mods/channel_toggle.inc): the controller's buttons (nn::hid's
