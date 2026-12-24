@@ -987,7 +987,7 @@ CRefString UIWaypointMap::GetBountyTooltipTextForAct( Act eAct )
         [=[    CRefString sTitle;
     if ( (int32)eAct == 500 )
     {
-        sTitle = "Act VI";
+        sTitle = "Акт VI";
     }
     else if ( GameIsOpenWorld() )
     {
@@ -1030,7 +1030,7 @@ static void sD3ModActSix()
     // An act's picture has its number, so this has a town's: in a button of its own, as it is
     // wider, with its ribbon where the others' is.
     UIButton & tName = UI_GetButtonFromID( UIIDCreateFromParent( ptSix->GetID(), ".LayoutRoot.Name" ) );
-    tName.SetText( "Act VI", FALSE );
+    tName.SetText( "Акт VI", FALSE );
     tName.SetAllTextureFrames( ImageTextureFrame() );
     UIButton & tTown = UI_GetButtonFromID( UIIDCreateFromParent( ptSix->GetID(), ".LayoutRoot.Town" ) );
     tTown.SetText( "", FALSE );

@@ -58,7 +58,7 @@
 @@ find
         pauseOption.eId = DIFFICULTY;
 @@ replace
-        pauseOption.eId = MODS; pauseOption.sDisplayText = "Mods"; pauseOption.bShowLeaf = FALSE; m_menuItems.push_back(pauseOption);
+        pauseOption.eId = MODS; pauseOption.sDisplayText = "Моды"; pauseOption.bShowLeaf = FALSE; m_menuItems.push_back(pauseOption);
         pauseOption.eId = DIFFICULTY;
 @@ end
 
@@ -66,7 +66,7 @@
 @@ find
     pauseOption.eId = QUIT;
 @@ replace
-    pauseOption.eId = HELP; pauseOption.sDisplayText = "Designer Menu"; pauseOption.bShowLeaf = FALSE; m_menuItems.push_back(pauseOption);
+    pauseOption.eId = HELP; pauseOption.sDisplayText = "Меню разработчика"; pauseOption.bShowLeaf = FALSE; m_menuItems.push_back(pauseOption);
     pauseOption.eId = QUIT;
 @@ end
 
