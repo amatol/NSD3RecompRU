@@ -1932,6 +1932,11 @@ list(APPEND D3_DECOMP_SOURCES "${PROJECT_SOURCE_DIR}/src/mods/map_overlay.cpp")
 # OnScrolledOff function) keep doing that. Disabled entries are skipped as the game does.
 set(D3_MOD_MENU_WRAP "1" CACHE STRING "Mod: menu lists wrap from the top to the bottom and back; 1 for on (the default), empty or 0 for off")
 
+# D3_MOD_MAP_DPAD (setting map_dpad, issue #581; on unless set empty or 0): the d-pad moves
+# between acts on the World map and waypoints on the Act map, as the left stick does
+# (patches/X/Client/UserInterface/Console/UIConsoleWaypointMap.cpp.patch).
+set(D3_MOD_MAP_DPAD "1" CACHE STRING "Mod: the d-pad moves around the World and Act maps too; 1 for on (the default), empty or 0 for off")
+
 # The patches in patches/, one file per decomp file (docs/PATCHES.md). Patches made from
 # settings or loops stay above, in CMake. A decomp file's patches all live in one place.
 execute_process(COMMAND ${Python3_EXECUTABLE} "${PROJECT_SOURCE_DIR}/tools/patch_files.py" cmake
