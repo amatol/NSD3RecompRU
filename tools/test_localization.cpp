@@ -1,0 +1,56 @@
+// Tests the UI localization tables and language selection (src/mods/localization.h) without
+// the game or assets. Run with src/mods/localization.cpp:
+//   c++ -std=c++17 -I src tools/test_localization.cpp src/mods/localization.cpp -o test_localization
+#include <stdio.h>
+#include <string.h>
+
+#include "mods/localization.h"
+
+static const char * g_language = "ruRU";
+const char * D3TextLanguage()
+{
+    return g_language;
+}
+
+static int s_fails;
+static void Check(bool ok, const char * what)
+{
+    if (!ok)
+    {
+        fprintf(stderr, "FAIL: %s\n", what);
+        s_fails++;
+    }
+}
+
+int main()
+{
+    Check(strcmp(D3UiLanguageCode(), "ruRU") == 0, "Russian language code");
+    Check(strcmp(D3UiLocalize("Mods"), "Моды") == 0, "Ru Mods");
+    Check(strcmp(D3UiLocalize("Shadow detail"), "Детализация теней") == 0, "Ru Shadow detail");
+    Check(strcmp(D3UiLocalize("Render size"), "Разрешение рендера") == 0, "Ru Render size");
+    Check(strcmp(D3UiLocalize("Window and frame rate"), "Окно и частота кадров") == 0, "Ru Video heading");
+    Check(strcmp(D3UiLocalize("D-pad on Maps"), "Крестик на картах") == 0, "Ru D-pad on Maps");
+    Check(strcmp(D3UiLocalize("The D-pad moves around the World and Act maps, as the left stick does."),
+                 "Крестик перемещает по карте мира и картам актов так же, как левый стик.") == 0, "Ru D-pad description");
+    Check(strcmp(D3UiLocalize("none"), "Нет") == 0, "Ru shared value none");
+    Check(strcmp(D3UiLocalizeValue("map_overlay_zoom", "Close"), "Близко") == 0, "Ru zoom Close");
+    Check(strcmp(D3UiLocalizeValue("windowed", "Close"), "Закрыть") == 0, "Ru shared Close");
+    Check(strcmp(D3UiLocalize(" Season %d ends in %d day%s."), " Сезон %d: осталось дней — %d.") == 0, "Ru season format");
+    Check(strcmp(D3UiLocalize("An untranslated key"), "An untranslated key") == 0, "Unknown key stays English");
+
+    g_language = "enUS";
+    Check(strcmp(D3UiLanguageCode(), "enUS") == 0, "English language code");
+    Check(strcmp(D3UiLocalize("Mods"), "Mods") == 0, "English stays English");
+    Check(strcmp(D3UiLocalizeValue("map_overlay_zoom", "Close"), "Close") == 0, "English value stays English");
+
+    g_language = "deDE";
+    Check(strcmp(D3UiLocalize("Mods"), "Mods") == 0, "Other language falls back to English");
+    g_language = nullptr;
+    Check(strcmp(D3UiLanguageCode(), "enUS") == 0, "Unknown locale falls back to enUS");
+
+    if (!s_fails)
+    {
+        printf("Localization test passed\n");
+    }
+    return s_fails ? 1 : 0;
+}

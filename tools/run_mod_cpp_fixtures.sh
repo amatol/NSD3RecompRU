@@ -15,6 +15,10 @@ printf 'Testing Shadow detail settings\n'
     src/host/mod_settings.cpp -pthread -o "$out/shadows"
 "$out/shadows"
 
+printf 'Testing UI localization\n'
+"$cxx" -std=c++17 -I src tools/test_localization.cpp src/mods/localization.cpp -o "$out/localization"
+"$out/localization"
+
 printf 'Testing the settings file\n'
 "$cxx" -std=c++17 -I src -I "$out" tools/test_mods_file.cpp src/host/mod_settings.cpp -pthread -o "$out/modsfile"
 mkdir "$out/mods"
