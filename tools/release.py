@@ -661,7 +661,14 @@ def pack_folders(folder):
     global checking_pack
     checking_pack = True
     try:
-        return copy_folders(folder, None)
+        folders = copy_folders(folder, None)
+        # A Switch copy's romfs has archives of the same names, so copy_folders can take it for one.
+        if os.path.isdir(os.path.join(folder, "exefs")) or any(
+                os.path.basename(f).lower() == "romfs" and os.path.isdir(os.path.join(os.path.dirname(f), "exefs"))
+                for f in folders):
+            wrong_input("game", f"{folder} is a Switch copy (it holds exefs and romfs). Choose your PS4 game folder "
+                                "(the one holding eboot.bin and CPKs) or its .zar, or leave this empty.")
+        return folders
     finally:
         checking_pack = False
 

@@ -932,6 +932,7 @@ extern "C" __attribute__((weak)) int d3_mod_hideout_built(void);
 
 // The PS4 pack a Switch build reads (src/mods/loose_files.cpp): 1 textures, 2 cutscenes, 4 fonts.
 extern "C" __attribute__((weak)) int d3_ps4_pack_parts(void);
+extern "C" __attribute__((weak)) int d3_ps4_pack_fonts(void);   // its fonts are for the game's language
 
 static inline bool sRowShown(const char * szCommand)
 {

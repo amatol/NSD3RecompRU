@@ -97,6 +97,16 @@ class PS4PackTest(unittest.TestCase):
         self.assertIn("wrong-input ps4-pack The PS4 copy: Not a PS4 copy.", out.getvalue())
         self.assertFalse(release.checking_pack)
 
+    def test_a_switch_copy_is_not_taken_for_a_ps4_one(self):
+        copy = self.data / "switch"
+        (copy / "exefs").mkdir(parents=True)
+        self.patch(release, "copy_folders", lambda *_: [str(copy / "romfs")])
+        for given in (copy, copy / "romfs"):
+            out = io.StringIO()
+            with contextlib.redirect_stdout(out), self.assertRaises(release.Stop):
+                release.pack_folders(str(given))
+            self.assertIn("is a Switch copy", out.getvalue())
+
     def test_a_ps4_games_files_are_not_written_over(self):
         (self.data / "pack").mkdir()
         (self.data / "pack" / "ps4pack.txt").write_text("#pack\tno-switch\n")
