@@ -16,3 +16,51 @@
 @@ replace
         if (nVisibleSubObjectCount >= 32768)
 @@ end
+
+# Ground lookups (height, colour, surface, floor normal) compare the position with the scene's box
+# and then turn it into a table index. A position that is not a number (NaN) passes every one of
+# those comparisons, so the index was garbage and the game read far outside the table and crashed
+# (issue #597, the colour under an effect). Such a position is in no scene. It's a bug in the original.
+@@ patch fix
+@@ find
+    float & flHeight)
+{
+    if (!ptCScene->ptSubgrids)
+@@ replace
+    float & flHeight)
+{
+    if (!ptCScene->ptSubgrids || wp.x != wp.x || wp.y != wp.y)
+@@ end
+
+@@ patch fix
+@@ find
+    RGBAColor & rgbaColor)
+{
+    if (!ptCScene->ptSubgrids)
+@@ replace
+    RGBAColor & rgbaColor)
+{
+    if (!ptCScene->ptSubgrids || wp.x != wp.x || wp.y != wp.y)
+@@ end
+
+@@ patch fix
+@@ find
+    SNO & snoSurface)
+{
+    if (!ptCScene->ptSubgrids)
+@@ replace
+    SNO & snoSurface)
+{
+    if (!ptCScene->ptSubgrids || wp.x != wp.x || wp.y != wp.y)
+@@ end
+
+@@ patch fix
+@@ find
+    Vector3D & wvFloorNormal)
+{
+    if (!ptCScene->ptSubgrids)
+@@ replace
+    Vector3D & wvFloorNormal)
+{
+    if (!ptCScene->ptSubgrids || wp.x != wp.x || wp.y != wp.y)
+@@ end

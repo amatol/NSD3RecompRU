@@ -1187,6 +1187,15 @@ d3_patch_source_lines("X/Common/ActorInventory.cpp"
 d3_patch_source_lines("X/Client/RActors/RActors.cpp"
     [=[        if (tACD.AttributesGetInt(FastAttribKey(ATTRIBUTE_DELETED_ON_SERVER)) == 1)]=]
     [=[        if (tACD.AttributesGetInt(FastAttribKey(ATTRIBUTE_DELETED_ON_SERVER)) == 1 && !ACDIsHireling(tACD))]=])
+# An effect whose position is not a number (NaN): the game removes objects placed absurdly far away
+# (RActorInternalSetPosition), but NaN passes that check, and the ground lookups then crashed (issue
+# #597, see also Scene.cpp.patch). Remove the effect the same way, and log which one it was, as where
+# the bad position comes from isn't known. src/mods/bad_positions.cpp writes the log.
+# Kind: fix.
+d3_patch_source_lines("X/Client/RActors/RActors.cpp"
+    [=[            RActorSnapToPosition(ptRActor, wpActor, SSCENEID_INVALID, ptDefActor, ptACD);]=]
+    [=[            if (wpActor.x != wpActor.x || wpActor.y != wpActor.y || wpActor.z != wpActor.z) { void D3ModLogBadPosition(int, int, int); ParticleSystem * ptBad = ParticleSystemTryToGet(ptRActor->ptParticleParams->idParticleSystem); D3ModLogBadPosition((int)ptRActor->snoActor, ptBad ? (int)ptBad->snoParticle : -1, (int)ptRActor->ptParticleParams->eType); RActorFlagForDeletion(ptRActor); } else RActorSnapToPosition(ptRActor, wpActor, SSCENEID_INVALID, ptDefActor, ptACD);]=])
+list(APPEND D3_DECOMP_SOURCES "${PROJECT_SOURCE_DIR}/src/mods/bad_positions.cpp")
 # Follower screen: in the ring of slots, the triggers switch which follower it shows (and dresses).
 # Kind: mod.
 d3_patch_source_lines("X/Client/UserInterface/Console/UIConsoleFollower.cpp"
