@@ -32,12 +32,42 @@ pack wrote. It lists its files in `ps4pack.txt` in that folder and never touches
 others (the 1.0 arenas', say). Taking one part of a film without the other needs
 `ffmpeg`; nothing else does. Nothing from either game goes into this repository.
 
-The mods page has it under Display as "PS4 pack": tick the parts, give the PS4 folder
-(or put your copy in `game/ps4`) and build. The same as CMake options:
+## In a release (`NSD3Recomp.exe`, `NSD3Recomp.sh`)
+
+This is for a game set up from a **Switch copy**; one set up from a PS4 copy already has the
+PS4's textures and fonts. A release reads the pack from **`recompdata/pack`**, not from
+`save/2.7.7/loose`, and the setup window has no option for it yet. Set the game up first, close
+it, then run this in the release's folder (on one line), with your own two folders:
+
+```bat
+toolchain\python\python.exe src\recomp\tools\ps4\ps4pack.py --ps4 "D:\PS4" --game "D:\Switch\Diablo III 2.7.7" --out recompdata\pack --textures --video --sound
+```
+
+On Linux and macOS the program is `toolchain/python/bin/python3`, with `/` in the paths. `--ps4`
+is described above, and `--game` is the folder holding `exefs` and `romfs` (the one unpacked from
+a `.nup` is in `recompdata/switch-copy`). In RecompLauncher's data folder the pack goes in
+`switch/pack`. There is nothing to rebuild: start the game again. If you already made the pack in
+another folder, move that folder's contents into `recompdata/pack` instead.
+
+To check that it is used, open `recompdata/logs/d3.log` after a start: `loose: files from ...`
+names the folder being read. Start the game with the environment variable `D3_LOOSE_LOG=1` and the
+log also lists each file taken from it. The pack stays in its own folder, so the size of the build
+doesn't change.
+
+Two things still need a build of your own with `D3_PS4_PACK` (below): the Fonts part, which
+does nothing in a release's Switch build, and the larger texture memory limit, without which the
+larger textures can cause short stutters on entering a new area.
+
+## In a build of your own
+
+`mods.py`'s page is [deprecated](SETTINGS.md) but still has this under Display as "PS4 pack": tick
+the parts, give the PS4 folder (or put your copy in `game/ps4`) and build. The same as CMake options:
 `-DD3_PS4_PACK=Textures,Video,Sound,Fonts` (any of the four) and `-DD3_PS4_DIR=/path/to/PS4`.
 The build then runs the tool into its save folder's `loose/` whenever the choice changes,
 turns the Loose Files mod on, and removes the pack when `D3_PS4_PACK` is set back to empty.
 The tool needs Python's numpy (`python3 -m pip install -r requirements.txt`).
+
+## What is in it
 
 What the PS4 data holds, and what the pack leaves out:
 
