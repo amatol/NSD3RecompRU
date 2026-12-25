@@ -34,6 +34,7 @@
 #include "X/Sigma/RefString.h"
 
 #include "../compat/d3_replace_file.h"
+#include "localization.h"
 #include "../nn/ldn/online.h"
 #include "../nn/socket/ps4_lan.h"
 
@@ -238,8 +239,8 @@ void StartCheck()
     }
     NotificationCreationParams tParams;
     tParams.nControllerIndex = g.controller;
-    tParams.uszTitle = "Online";
-    const std::string message = "Connecting to " + Shown(g.address) + "...";
+    tParams.uszTitle = D3UiLocalize("Online");
+    const std::string message = D3UiLocalize("Connecting to ") + Shown(g.address) + "...";
     tParams.uszMessage = message.c_str();
     g.waiting = Manager().SetMessageOnlyNotification(tParams);
     g.checking = true;
@@ -257,8 +258,8 @@ void OnPasscode(bool accepted, const char * text)
 
 void AskPasscode()
 {
-    const std::string message = "Type the passcode for " + Shown(g.address) + ".";
-    if (!D3TextPromptShow(g.controller, "Passcode", message.c_str(), "", 64, true, OnPasscode))
+    const std::string message = D3UiLocalize("Type the passcode for ") + Shown(g.address) + ".";
+    if (!D3TextPromptShow(g.controller, D3UiLocalize("Passcode"), message.c_str(), "", 64, true, OnPasscode))
     {
         fprintf(stderr, "online: cannot ask for the passcode now\n");
     }
@@ -356,7 +357,7 @@ void Chosen()
     d3_ps4_lan_set(0);
     fprintf(stderr, "online: chose '%s' (%s)\n", s.name.c_str(), Shown(s.address).c_str());
     D3OnlineUseLocalCommunication();
-    Tell("Online", "Connected to " + s.name + ". Its game is listed with the games nearby.", Button<Nothing>(), NULL);
+    Tell(D3UiLocalize("Online"), D3UiLocalize("Connected to ") + s.name + D3UiLocalize(". Its game is listed with the games nearby."), Button<Nothing>(), NULL);
 }
 
 void Checked()
@@ -385,22 +386,22 @@ void Checked()
         Chosen();
         break;
     case D3_ONLINE_NEW_KEY:
-        Tell("New server",
-             "This is the first visit to " + Shown(g.address) + ". Its key's fingerprint is " + r.fingerprint +
-                 ". Check it with the server's owner. Trust this server?",
+        Tell(D3UiLocalize("New server"),
+             D3UiLocalize("This is the first visit to ") + Shown(g.address) + D3UiLocalize(". Its key's fingerprint is ") + r.fingerprint +
+                 D3UiLocalize(". Check it with the server's owner. Trust this server?"),
              Button<OnTrust>(), &kCancel);
         break;
     case D3_ONLINE_WRONG_CODE:
-        Tell("Wrong passcode", "The server refused the passcode. Type it again?", Button<OnRetryPasscode>(), &kCancel);
+        Tell(D3UiLocalize("Wrong passcode"), D3UiLocalize("The server refused the passcode. Type it again?"), Button<OnRetryPasscode>(), &kCancel);
         break;
     case D3_ONLINE_KEY_CHANGED:
-        Tell("Server key changed",
-             "The server at " + Shown(g.address) + " is not the one you trusted before (its key's fingerprint is now " +
-                 r.fingerprint + "). If its owner made a new key, remove the server and add it again.",
+        Tell(D3UiLocalize("Server key changed"),
+             D3UiLocalize("The server at ") + Shown(g.address) + D3UiLocalize(" is not the one you trusted before (its key's fingerprint is now ") +
+                 r.fingerprint + D3UiLocalize("). If its owner made a new key, remove the server and add it again."),
              Button<Nothing>(), NULL);
         break;
     default:
-        Tell("Cannot connect", "Cannot connect to " + Shown(g.address) + ": " + r.message, Button<Nothing>(), NULL);
+        Tell(D3UiLocalize("Cannot connect"), D3UiLocalize("Cannot connect to ") + Shown(g.address) + ": " + r.message, Button<Nothing>(), NULL);
         break;
     }
 }
@@ -441,7 +442,7 @@ void AskRemove()
     const Server & s = g_list[g.removing];
     const NotificationCallback no = Button<OnRemoveNo>();
     const std::string shown = s.name.empty() || s.name == Shown(s.address) ? Shown(s.address) : s.name + " (" + Shown(s.address) + ")";
-    Tell("Remove an online server", "Remove " + shown + " from the list?", Button<OnRemoveYes>(), &no);
+    Tell(D3UiLocalize("Remove an online server"), D3UiLocalize("Remove ") + shown + D3UiLocalize(" from the list?"), Button<OnRemoveYes>(), &no);
 }
 
 // LAN addresses: kept, then Local Communication (which asks them) is chosen.
@@ -471,7 +472,7 @@ void OnPeers(bool accepted, const char * text)
     }
     if (!d3_lan_peers_set(peers.c_str()))
     {
-        Tell("LAN addresses", "Cannot save the LAN addresses in the save folder.", Button<Nothing>(), NULL);
+        Tell(D3UiLocalize("LAN addresses"), D3UiLocalize("Cannot save the LAN addresses in the save folder."), Button<Nothing>(), NULL);
         return;
     }
     g_chosen.clear();
@@ -482,9 +483,9 @@ void OnPeers(bool accepted, const char * text)
     {
         shown.replace(at, 1, ", ");
     }
-    Tell("LAN addresses",
-         peers.empty() ? std::string("No LAN addresses: Local Communication finds games on this network only.")
-                       : "Local Communication now also asks " + shown + " for games. Their games are listed with the games nearby.",
+    Tell(D3UiLocalize("LAN addresses"),
+         peers.empty() ? std::string(D3UiLocalize("No LAN addresses: Local Communication finds games on this network only."))
+                       : D3UiLocalize("Local Communication now also asks ") + shown + D3UiLocalize(" for games. Their games are listed with the games nearby."),
          Button<Nothing>(), NULL);
 }
 
@@ -492,9 +493,9 @@ void AskPeers()
 {
     char current[1024];
     d3_lan_peers_get(current, sizeof(current));
-    if (!D3TextPromptShow(g.controller, "LAN addresses",
-                          "Type the addresses of other players' computers or phones, separated by commas (host or host:port). "
-                          "For a VPN such as Tailscale, where games are not found by themselves. Leave it empty for none.",
+    if (!D3TextPromptShow(g.controller, D3UiLocalize("LAN addresses"),
+                          D3UiLocalize("Type the addresses of other players' computers or phones, separated by commas (host or host:port). "
+                          "For a VPN such as Tailscale, where games are not found by themselves. Leave it empty for none."),
                           current, 200, false, OnPeers))
     {
         fprintf(stderr, "online: cannot ask for the LAN addresses now\n");
@@ -573,10 +574,10 @@ void D3OnlineMenuLabel(int index, CRefString & sText)
         }
         break;
     case KIND_ADD:
-        sText = "Add online server";
+        sText = D3UiLocalize("Add online server");
         break;
     case KIND_REMOVE:
-        sText = "Remove an online server";
+        sText = D3UiLocalize("Remove an online server");
         break;
     case KIND_PEERS:
     {
@@ -594,24 +595,24 @@ void D3OnlineMenuLabel(int index, CRefString & sText)
             }
             p = end ? end + 1 : p + one.size();
         }
-        std::string label = "LAN addresses (for VPNs)";
+        std::string label = D3UiLocalize("LAN addresses (for VPNs)");
         if (!all.empty())
         {
-            label = "LAN addresses: " + all[0];
+            label = D3UiLocalize("LAN addresses: ") + all[0];
             if (all.size() > 1)
             {
                 label += " +" + std::to_string(all.size() - 1);
             }
             if (label.size() > 32)
             {
-                label = "LAN addresses (" + std::to_string(all.size()) + ")";
+                label = D3UiLocalize("LAN addresses (") + std::to_string(all.size()) + ")";
             }
         }
         sText = label.c_str();
         break;
     }
     case KIND_PS4_LAN:
-        sText = "LAN Play (PS4)";
+        sText = D3UiLocalize("LAN Play (PS4)");
         break;
     case KIND_LOCAL:
         break;
@@ -698,8 +699,8 @@ void D3OnlineMenuStart()
         break;
     case KIND_ADD:
         g.probing = false;
-        if (!D3TextPromptShow(g.controller, "Add online server",
-                              "Type the server's address (host or host:port), or the link its owner gave you.", "", 200, false,
+        if (!D3TextPromptShow(g.controller, D3UiLocalize("Add online server"),
+                              D3UiLocalize("Type the server's address (host or host:port), or the link its owner gave you."), "", 200, false,
                               OnAddress))
         {
             fprintf(stderr, "online: cannot ask for the address now\n");

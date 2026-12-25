@@ -548,7 +548,7 @@ endif()
 # Kind: mod.
 d3_patch_source("X/Client/UserInterface/Console/UIConsoleMainMenu.cpp"
     --replace "    case OPTION_HELP: return StringListFetch(\"Console:Help\")$<SEMICOLON>"
-              "    case OPTION_HELP: return \"Designer Menu\"$<SEMICOLON> case OPTION_INSTALL: return \"Mods\"$<SEMICOLON>"
+              "    case OPTION_HELP: return D3UiLocalize(\"Designer Menu\")$<SEMICOLON> case OPTION_INSTALL: return D3UiLocalize(\"Mods\")$<SEMICOLON>"
     --replace "    case OPTION_QUIT_DEMO:@D3_PATCH_NEWLINE@    case OPTION_HELP:@D3_PATCH_NEWLINE@"
               "    case OPTION_QUIT_DEMO:@D3_PATCH_NEWLINE@"
     --replace "    case OPTION_UNLOCK_FULL_GAME:@D3_PATCH_NEWLINE@    case OPTION_IMPORT_SAVE:"
@@ -773,6 +773,8 @@ endif()
 # it runs on the server's thread like a quest script.
 set(D3_MOD_CHEATS "" CACHE STRING "Mod: the cheat keys F1 (level cap) and F2 (+100 paragon); 1 to turn on, empty for off")
 list(APPEND D3_DECOMP_SOURCES "${PROJECT_SOURCE_DIR}/src/mods/language_packs.cpp")
+# The settings and overlay menus' strings in the game's text language (src/mods/localization.h).
+list(APPEND D3_DECOMP_SOURCES "${PROJECT_SOURCE_DIR}/src/mods/localization.cpp")
 list(APPEND D3_DECOMP_SOURCES "${PROJECT_SOURCE_DIR}/src/mods/cheats.cpp")
 # Mod scripts (issue 73): players' Lua scripts in <save>/scripts, run from the cheats' server
 # update (src/mods/scripts.cpp, docs/mods/SCRIPTS.md). The examples in docs/scripts/ are built
@@ -991,7 +993,7 @@ CRefString UIWaypointMap::GetBountyTooltipTextForAct( Act eAct )
         [=[    CRefString sTitle;
     if ( (int32)eAct == 500 )
     {
-        sTitle = "Act VI";
+        sTitle = D3UiLocalize("Act VI");
     }
     else if ( GameIsOpenWorld() )
     {
@@ -1034,7 +1036,7 @@ static void sD3ModActSix()
     // An act's picture has its number, so this has a town's: in a button of its own, as it is
     // wider, with its ribbon where the others' is.
     UIButton & tName = UI_GetButtonFromID( UIIDCreateFromParent( ptSix->GetID(), ".LayoutRoot.Name" ) );
-    tName.SetText( "Act VI", FALSE );
+    tName.SetText( D3UiLocalize("Act VI"), FALSE );
     tName.SetAllTextureFrames( ImageTextureFrame() );
     UIButton & tTown = UI_GetButtonFromID( UIIDCreateFromParent( ptSix->GetID(), ".LayoutRoot.Town" ) );
     tTown.SetText( "", FALSE );
