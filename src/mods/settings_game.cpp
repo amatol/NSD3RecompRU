@@ -9,7 +9,17 @@
 #include <chrono>
 
 extern "C" unsigned long long d3_host_ram_bytes(void);  // src/host/mod_settings.cpp
-extern "C" __attribute__((weak)) int d3_ps4_pack_parts(void);  // src/mods/loose_files.cpp, with the Loose Files mod
+
+// Stand-ins for a build without the Loose Files mod (src/mods/loose_files.cpp has the real ones):
+// no PS4 pack. Defined, not only declared weak: the Mac linker stops on a missing weak symbol.
+extern "C" __attribute__((weak)) int d3_ps4_pack_parts(void)
+{
+    return 0;
+}
+extern "C" __attribute__((weak)) int d3_ps4_pack_fonts(void)
+{
+    return 0;
+}
 
 // The shadow map's size in texels a side (setting shadow_size, at the next start): 1024 (the
 // Switch's), 2048 or 4096. Unset, the Graphics mod's Shadows item picks 2048 (on) or 1024.
@@ -189,7 +199,7 @@ size_t D3ModTextureCacheBudget()
     const unsigned long long kSwitch = 0x49c00000ULL;
 #if !defined(__ANDROID__) && !defined(D3_IOS)
 #ifndef D3_NO_SWITCH
-    if (!d3_ps4_pack_parts || !(d3_ps4_pack_parts() & 1))
+    if (!(d3_ps4_pack_parts() & 1))
     {
         return static_cast<size_t>(kSwitch);
     }
