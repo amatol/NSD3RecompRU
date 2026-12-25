@@ -17,6 +17,7 @@
 #include <vector>
 
 #include "compat/d3_replace_file.h"
+#include "mods/localization.h"
 #include "mods/loot.h"
 
 extern "C" const char * d3_save_dir(void);  // src/nn/fs/fs.cpp
@@ -221,9 +222,9 @@ std::string Summary(const Wish & wish)
     int stats = 0;
     for (int i = 0; i < kStatCount; i++) stats += (wish.stats >> i) & 1;
     std::string text = wish.display;
-    if (wish.ancient == 1) text += "  (ancient or primal)";
-    if (wish.ancient == 2) text += "  (primal)";
-    if (stats) text += "  with " + std::to_string(stats) + (stats == 1 ? " stat" : " stats");
+    if (wish.ancient == 1) text += D3UiLocalize("  (ancient or primal)");
+    if (wish.ancient == 2) text += D3UiLocalize("  (primal)");
+    if (stats) text += D3UiLocalize("  with ") + std::to_string(stats);
     return text;
 }
 
@@ -237,14 +238,14 @@ void D3OverlayLootWishlist()
     bool changed = false;
 
     ImGui::Spacing();
-    ImGui::SeparatorText("Wishlist");
+    ImGui::SeparatorText(D3UiLocalize("Wishlist"));
     ImGui::PushTextWrapPos(0);
-    ImGui::TextDisabled("These items are always picked up and never salvaged, whatever the rows above say, and a message shows when one drops. "
-                        "Open one to ask for an ancient or primal one, or for stats it must have.");
+    ImGui::TextDisabled(D3UiLocalize("These items are always picked up and never salvaged, whatever the rows above say, and a message shows when one drops. "
+                        "Open one to ask for an ancient or primal one, or for stats it must have."));
     ImGui::PopTextWrapPos();
     if (g_wishes.empty())
     {
-        ImGui::TextDisabled("    Nothing yet: add items below.");
+        ImGui::TextDisabled(D3UiLocalize("    Nothing yet: add items below."));
     }
     int remove = -1;
     for (size_t w = 0; w < g_wishes.size(); w++)
@@ -259,19 +260,19 @@ void D3OverlayLootWishlist()
         }
         if (ImGui::TreeNode("wish", "%s", Summary(wish).c_str()))
         {
-            static const char * const ranks[] = {"Any", "Ancient or primal", "Primal only"};
-            if (ImGui::Combo("Ancient", &wish.ancient, ranks, 3))
+            const char * const ranks[] = {D3UiLocalize("Any"), D3UiLocalize("Ancient or primal"), D3UiLocalize("Primal only")};
+            if (ImGui::Combo(D3UiLocalize("Ancient"), &wish.ancient, ranks, 3))
             {
                 changed = true;
             }
-            ImGui::TextDisabled("Only keep ones with all of these stats:");
+            ImGui::TextDisabled(D3UiLocalize("Only keep ones with all of these stats:"));
             if (ImGui::BeginTable("stats", 2))
             {
                 for (int i = 0; i < kStatCount; i++)
                 {
                     ImGui::TableNextColumn();
                     bool on = (wish.stats >> i) & 1;
-                    if (ImGui::Checkbox(kStats[i].label, &on))
+                    if (ImGui::Checkbox(D3UiLocalize(kStats[i].label), &on))
                     {
                         wish.stats = on ? wish.stats | (1ull << i) : wish.stats & ~(1ull << i);
                         changed = true;
@@ -279,7 +280,7 @@ void D3OverlayLootWishlist()
                 }
                 ImGui::EndTable();
             }
-            if (ImGui::Button("Remove from wishlist"))
+            if (ImGui::Button(D3UiLocalize("Remove from wishlist")))
             {
                 remove = static_cast<int>(w);
             }
@@ -294,22 +295,22 @@ void D3OverlayLootWishlist()
     }
 
     ImGui::Spacing();
-    ImGui::SeparatorText("Add an item");
+    ImGui::SeparatorText(D3UiLocalize("Add an item"));
     if (!g_haveCatalog)
     {
         ImGui::PushTextWrapPos(0);
-        ImGui::TextDisabled(D3ModLootCatalog ? "The list of items shows once you're playing a hero: open this page again in a game."
-                                             : "This build has no game to list items from.");
+        ImGui::TextDisabled(D3ModLootCatalog ? D3UiLocalize("The list of items shows once you're playing a hero: open this page again in a game.")
+                                             : D3UiLocalize("This build has no game to list items from."));
         ImGui::PopTextWrapPos();
     }
     else
     {
-        std::string current = g_type == 0 ? "Every type" : g_types[g_type - 1];
-        if (ImGui::BeginCombo("Type", current.c_str()))
+        std::string current = g_type == 0 ? D3UiLocalize("Every type") : g_types[g_type - 1];
+        if (ImGui::BeginCombo(D3UiLocalize("Type"), current.c_str()))
         {
             for (int t = 0; t <= static_cast<int>(g_types.size()); t++)
             {
-                const std::string label = t == 0 ? "Every type" : g_types[t - 1];
+                const std::string label = t == 0 ? D3UiLocalize("Every type") : g_types[t - 1];
                 if (ImGui::Selectable(label.c_str(), g_type == t))
                 {
                     g_type = t;
@@ -317,7 +318,7 @@ void D3OverlayLootWishlist()
             }
             ImGui::EndCombo();
         }
-        ImGui::InputTextWithHint("Search", "part of the name, such as oculus", g_search, sizeof g_search);
+        ImGui::InputTextWithHint(D3UiLocalize("Search"), D3UiLocalize("part of the name, such as oculus"), g_search, sizeof g_search);
         const std::string search = Lower(Trim(g_search));
         int shown = 0, matched = 0;
         for (const auto & item : g_catalog)
@@ -330,7 +331,7 @@ void D3OverlayLootWishlist()
             bool wished = false;
             for (const Wish & wish : g_wishes) wished = wished || wish.display == item.display;
             ImGui::PushID(shown);
-            const std::string label = item.display + "  (" + item.rarity + ", " + item.type + ")" + (wished ? "  - on your wishlist" : "");
+            const std::string label = item.display + "  (" + item.rarity + ", " + item.type + ")" + (wished ? D3UiLocalize("  - on your wishlist") : "");
             if (ImGui::Selectable(label.c_str(), wished) && !wished)
             {
                 Wish wish;
@@ -345,11 +346,11 @@ void D3OverlayLootWishlist()
         }
         if (matched > shown)
         {
-            ImGui::TextDisabled("...and %d more: choose a type or search to narrow the list.", matched - shown);
+            ImGui::TextDisabled(D3UiLocalize("...and %d more: choose a type or search to narrow the list."), matched - shown);
         }
         else if (matched == 0)
         {
-            ImGui::TextDisabled("No item matches.");
+            ImGui::TextDisabled(D3UiLocalize("No item matches."));
         }
     }
     if (changed)

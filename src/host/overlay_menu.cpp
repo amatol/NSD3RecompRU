@@ -35,6 +35,7 @@
 typedef const char * LPCSTR;
 #include "compat/d3_mod_settings.h"
 #include "mods/game_options.h"
+#include "mods/localization.h"
 #include "mods/mod_rows.h"
 #include "mods/scripts.h"
 
@@ -356,9 +357,9 @@ Page & AddBuiltIn(const char * section, const char * name, const char * const (&
     {
         for (const auto & h : kHeadings)
         {
-            if (page.name == h.page && strcmp(rows[i][0], h.before) == 0)
+            if (page.name == D3UiLocalize(h.page) && strcmp(rows[i][0], h.before) == 0)
             {
-                heading = h.heading;
+                heading = D3UiLocalize(h.heading);
             }
         }
         // A row that opens another page on the Options menu: that page is a page of its own here.
@@ -375,9 +376,9 @@ Page & AddBuiltIn(const char * section, const char * name, const char * const (&
         }
         Row row;
         row.kind = Row::SETTING;
-        row.label = rows[i][0];
+        row.label = D3UiLocalize(rows[i][0]);
         row.command = rows[i][1];
-        row.help = rows[i][2] ? rows[i][2] : "";
+        row.help = D3UiLocalize(rows[i][2] ? rows[i][2] : "");
         page.rows.push_back(row);
     }
     static Page s_none;
@@ -398,7 +399,7 @@ void AddGame(const char * name, int game)
     }
     Page page;
     page.name = name;
-    page.section = "Options";
+    page.section = D3UiLocalize("Options");
     page.game = game;
     g_pages.push_back(page);
 }
@@ -412,16 +413,16 @@ void AddScripts()
         return;
     }
     Page page;
-    page.name = "Scripts (beta)";
+    page.name = D3UiLocalize("Scripts (beta)");
     page.scripts = true;
-    page.section = "Extras";
+    page.section = D3UiLocalize("Extras");
     for (const auto & r : kD3ModScriptsRows)
     {
         Row row;
         row.kind = Row::SETTING;
-        row.label = r[0];
+        row.label = D3UiLocalize(r[0]);
         row.command = r[1];
-        row.help = r[2];
+        row.help = D3UiLocalize(r[2]);
         page.rows.push_back(row);
     }
     g_pages.push_back(page);
@@ -437,7 +438,7 @@ void RefreshScripts(Page & page)
     page.nextScripts = now + 1.0;
     page.rows.resize(sizeof kD3ModScriptsRows / sizeof kD3ModScriptsRows[0]);
     Row heading;
-    heading.label = "Scripts in " + D3ModScriptsFolder();
+    heading.label = D3UiLocalize("Scripts in ") + D3ModScriptsFolder();
     page.rows.push_back(heading);
     std::vector<D3ModScripts::Listed> listed;
     D3ModScriptsList(listed);
@@ -454,8 +455,8 @@ void RefreshScripts(Page & page)
     {
         Row none;
         none.kind = Row::BUTTON;
-        none.label = "No scripts yet: copy one from the examples folder into the scripts folder";
-        none.help = "The examples folder is inside the scripts folder. docs/mods/SCRIPTS.md is the guide.";
+        none.label = D3UiLocalize("No scripts yet: copy one from the examples folder into the scripts folder");
+        none.help = D3UiLocalize("The examples folder is inside the scripts folder. docs/mods/SCRIPTS.md is the guide.");
         page.rows.push_back(none);
     }
 }
@@ -470,7 +471,7 @@ void AddPage(const Json & j, const std::string & file)
     Page page;
     page.name = j.Str("page");
     page.file = file;
-    page.section = "Menu files";
+    page.section = D3UiLocalize("Menu files");
     if (page.name.empty())
     {
         page.name = file;
@@ -573,32 +574,32 @@ void Load()
     // (with the rows the mods add to Video and Multiplayer), then the controls, then the Mods
     // pages, sub-pages listed under the page that opens them.
     using namespace D3GameOptions;
-    AddGame("Gameplay", GAMEPLAY);
-    AddBuiltIn("Options", "Video", kD3ModVideoRows, 0, VIDEO).gameHeading = "Brightness and subtitles";
-    AddGame("Sound", SOUND);
-    AddBuiltIn("Options", "Multiplayer", kD3ModMultiplayerRows, 0, MULTIPLAYER).gameHeading = "Matchmaking";
-    AddBuiltIn("Controls", "Controller", kD3ModControllerRows, 0, CONTROLLER);  // Mods: Controls
-    AddBuiltIn("Controls", "Keyboard and mouse", kD3ModKeyboardMouseRows, 0, KEYS).gameFirst = false;
-    AddBuiltIn("Controls", "Auto-cast skills", kD3ModAutoCastRows);
-    AddBuiltIn("Mods", "Gameplay", kD3ModGameplayRows);
-    AddBuiltIn("Mods", "Loot Filter", kD3ModLootRows);  // and the wishlist, overlay_loot.cpp
-    AddBuiltIn("Mods", "World and events", kD3ModWorldRows);
-    AddBuiltIn("Mods", "Nephalem Rift maps", kD3ModNephalemMapRows, 1);  // issue 507
-    AddBuiltIn("Mods", "Greater Rift maps", kD3ModGreaterMapRows, 1);
-    AddBuiltIn("Mods", "Looks", kD3ModLooksRows);
-    AddBuiltIn("Mods", "Classes: Crusader", kD3ModCrusaderRows);
-    AddBuiltIn("Mods", "Accessibility", kD3ModAccessibilityRows);
-    AddBuiltIn("Mods", "User Interface", kD3ModHudRows);
-    AddBuiltIn("Mods", "Buff Countdown", kD3ModBuffRows, 1);
-    AddBuiltIn("Mods", "Status", kD3ModStatusRows, 1);
-    AddBuiltIn("Mods", "Item Labels", kD3ModItemLabelRows, 1);
-    AddBuiltIn("Mods", "Item Label Options", kD3ModItemFilterRows, 2);
-    AddBuiltIn("Mods", "Map Overlay", kD3ModMapOverlayRows, 1);
-    AddBuiltIn("Mods", "Experimental", kD3ModExperimentalRows);
+    AddGame(D3UiLocalize("Gameplay"), GAMEPLAY);
+    AddBuiltIn(D3UiLocalize("Options"), D3UiLocalize("Video"), kD3ModVideoRows, 0, VIDEO).gameHeading = D3UiLocalize("Brightness and subtitles");
+    AddGame(D3UiLocalize("Sound"), SOUND);
+    AddBuiltIn(D3UiLocalize("Options"), D3UiLocalize("Multiplayer"), kD3ModMultiplayerRows, 0, MULTIPLAYER).gameHeading = D3UiLocalize("Matchmaking");
+    AddBuiltIn(D3UiLocalize("Controls"), D3UiLocalize("Controller"), kD3ModControllerRows, 0, CONTROLLER);  // Mods: Controls
+    AddBuiltIn(D3UiLocalize("Controls"), D3UiLocalize("Keyboard and mouse"), kD3ModKeyboardMouseRows, 0, KEYS).gameFirst = false;
+    AddBuiltIn(D3UiLocalize("Controls"), D3UiLocalize("Auto-cast skills"), kD3ModAutoCastRows);
+    AddBuiltIn(D3UiLocalize("Mods"), D3UiLocalize("Gameplay"), kD3ModGameplayRows);
+    AddBuiltIn(D3UiLocalize("Mods"), D3UiLocalize("Loot Filter"), kD3ModLootRows);  // and the wishlist, overlay_loot.cpp
+    AddBuiltIn(D3UiLocalize("Mods"), D3UiLocalize("World and events"), kD3ModWorldRows);
+    AddBuiltIn(D3UiLocalize("Mods"), D3UiLocalize("Nephalem Rift maps"), kD3ModNephalemMapRows, 1);  // issue 507
+    AddBuiltIn(D3UiLocalize("Mods"), D3UiLocalize("Greater Rift maps"), kD3ModGreaterMapRows, 1);
+    AddBuiltIn(D3UiLocalize("Mods"), D3UiLocalize("Looks"), kD3ModLooksRows);
+    AddBuiltIn(D3UiLocalize("Mods"), D3UiLocalize("Classes: Crusader"), kD3ModCrusaderRows);
+    AddBuiltIn(D3UiLocalize("Mods"), D3UiLocalize("Accessibility"), kD3ModAccessibilityRows);
+    AddBuiltIn(D3UiLocalize("Mods"), D3UiLocalize("User Interface"), kD3ModHudRows);
+    AddBuiltIn(D3UiLocalize("Mods"), D3UiLocalize("Buff Countdown"), kD3ModBuffRows, 1);
+    AddBuiltIn(D3UiLocalize("Mods"), D3UiLocalize("Status"), kD3ModStatusRows, 1);
+    AddBuiltIn(D3UiLocalize("Mods"), D3UiLocalize("Item Labels"), kD3ModItemLabelRows, 1);
+    AddBuiltIn(D3UiLocalize("Mods"), D3UiLocalize("Item Label Options"), kD3ModItemFilterRows, 2);
+    AddBuiltIn(D3UiLocalize("Mods"), D3UiLocalize("Map Overlay"), kD3ModMapOverlayRows, 1);
+    AddBuiltIn(D3UiLocalize("Mods"), D3UiLocalize("Experimental"), kD3ModExperimentalRows);
     {
         Page stats;  // no rows: overlay_stats.cpp draws it (issue 442)
-        stats.name = "Statistics";
-        stats.section = "Extras";
+        stats.name = D3UiLocalize("Statistics");
+        stats.section = D3UiLocalize("Extras");
         g_pages.push_back(stats);
     }
     AddScripts();
@@ -742,11 +743,11 @@ void DrawSetting(const Row & row, int index)
         HelpFor(row);
         ImGui::SameLine(ImGui::GetContentRegionAvail().x * 0.55f);
         ImGui::SetNextItemWidth(-1);
-        if (ImGui::BeginCombo("##value", label))
+        if (ImGui::BeginCombo("##value", D3UiLocalizeValue(tRow.szName, label)))
         {
             for (int i = 0; sSetValue(tRow.szArg, i, value, label, sizeof value); i++)
             {
-                if (ImGui::Selectable(label, i == chosen))
+                if (ImGui::Selectable(D3UiLocalizeValue(tRow.szName, label), i == chosen))
                 {
                     d3_mod_set(tRow.szName, *value ? value : "-");
                     fprintf(stderr, "overlay: %s = %s\n", tRow.szName, *value ? value : "-");
@@ -764,7 +765,7 @@ void DrawSetting(const Row & row, int index)
     {
         bool on = sRowOn(tRow, false);
         const bool asking = g_confirm && strcmp(g_confirm, tRow.szName) == 0 && ImGui::GetTime() - g_confirmAt < 5;
-        std::string text = asking ? row.label + ": press again to turn off; heroes holding its items will not load" : row.label;
+        std::string text = asking ? row.label + D3UiLocalize(": press again to turn off; heroes holding its items will not load") : row.label;
         if (ImGui::Checkbox((text + "##row").c_str(), &on))
         {
             if (!on && tRow.bSaved && !asking)
@@ -799,7 +800,7 @@ void DrawSetting(const Row & row, int index)
                                  : sRowOn(tRow, false) != sRowOn(tRow, true);
         if (changed)
         {
-            ImGui::TextDisabled("    takes effect when the game restarts");
+            ImGui::TextDisabled(D3UiLocalize("    takes effect when the game restarts"));
         }
     }
     ImGui::PopID();
@@ -843,7 +844,7 @@ void DrawGameRows(int page)
     }
     if (g_gameRows.empty())
     {
-        ImGui::TextDisabled("Reading the game's settings...");
+        ImGui::TextDisabled(D3UiLocalize("Reading the game's settings..."));
         return;
     }
     for (size_t i = 0; i < g_gameRows.size(); i++)
@@ -908,7 +909,7 @@ void DrawGameRows(int page)
             help();
             ImGui::SameLine(ImGui::GetContentRegionAvail().x * 0.55f);
             const bool asking = r.confirm && g_gameConfirm == r.id && ImGui::GetTime() - g_gameConfirmAt < 5;
-            const std::string shown = asking ? "Press again: " + r.text : r.text.empty() ? std::string("no key") : r.text;
+            const std::string shown = asking ? D3UiLocalize("Press again: ") + r.text : r.text.empty() ? std::string(D3UiLocalize("no key")) : r.text;
             // "###": the same item whatever it shows, so the cursor stays on it as the text changes.
             if (ImGui::Button((shown + "###button").c_str(), ImVec2(-1, 0)))
             {
@@ -923,7 +924,7 @@ void DrawGameRows(int page)
                     GameChange(page, r.id, 1);
                     if (!r.confirm)
                     {
-                        r.text = "press a key";
+                        r.text = D3UiLocalize("press a key");
                     }
                 }
             }
@@ -976,7 +977,7 @@ void DrawPage(const Page & page)
             if (!row.error.empty())
             {
                 ImGui::PushTextWrapPos(0);
-                ImGui::TextColored(ImVec4(1.0f, 0.55f, 0.45f, 1.0f), "    stopped: %s", row.error.c_str());
+                ImGui::TextColored(ImVec4(1.0f, 0.55f, 0.45f, 1.0f), D3UiLocalize("    stopped: %s"), row.error.c_str());
                 ImGui::PopTextWrapPos();
             }
             ImGui::PopID();
@@ -1002,11 +1003,11 @@ void DrawPage(const Page & page)
     {
         DrawGameRows(page.game);
     }
-    if (page.file.empty() && page.name == "Loot Filter")
+    if (page.file.empty() && page.name == D3UiLocalize("Loot Filter"))
     {
         D3OverlayLootWishlist();
     }
-    if (page.file.empty() && page.name == "Statistics")
+    if (page.file.empty() && page.name == D3UiLocalize("Statistics"))
     {
         D3OverlayStats();
     }
@@ -1028,7 +1029,7 @@ void D3OverlayMenu(bool & open)
     const ImGuiIO & io = ImGui::GetIO();
     ImGui::SetNextWindowPos(ImVec2(io.DisplaySize.x * 0.5f, io.DisplaySize.y * 0.5f), ImGuiCond_FirstUseEver, ImVec2(0.5f, 0.5f));
     ImGui::SetNextWindowSize(ImVec2(io.DisplaySize.x * 0.6f, io.DisplaySize.y * 0.72f), ImGuiCond_FirstUseEver);
-    if (!ImGui::Begin("Options and mods  (F10, or the controller's two middle buttons, closes)###overlay", nullptr, ImGuiWindowFlags_NoCollapse))
+    if (!ImGui::Begin(D3UiLocalize("Options and mods  (F10, or the controller's two middle buttons, closes)###overlay"), nullptr, ImGuiWindowFlags_NoCollapse))
     {
         ImGui::End();
         return;
@@ -1127,25 +1128,25 @@ void D3OverlayMenu(bool & open)
     }
     for (const std::string & p : g_problems)
     {
-        ImGui::TextColored(ImVec4(1.0f, 0.55f, 0.45f, 1.0f), "Menu file %s", p.c_str());
+        ImGui::TextColored(ImVec4(1.0f, 0.55f, 0.45f, 1.0f), D3UiLocalize("Menu file %s"), p.c_str());
     }
     ImGui::EndChild();
 
     // The help line, then the buttons.
     ImGui::PushTextWrapPos(0);
-    ImGui::TextDisabled("%s", g_help.empty() ? "Left and Right (or L1 and R1) change page. The confirm button chooses, back closes."
+    ImGui::TextDisabled("%s", g_help.empty() ? D3UiLocalize("Left and Right (or L1 and R1) change page. The confirm button chooses, back closes.")
                                                 : g_help.c_str());
     ImGui::PopTextWrapPos();
     ImGui::SetCursorPosY(ImGui::GetWindowHeight() - ImGui::GetFrameHeightWithSpacing() - ImGui::GetStyle().WindowPadding.y * 0.5f);
     s_onButtons = false;
-    if (ImGui::Button("Reload menu files"))
+    if (ImGui::Button(D3UiLocalize("Reload menu files")))
     {
         Load();
     }
     s_onButtons |= ImGui::IsItemFocused();
     ImGui::SameLine();
     const bool asking = g_restartAskedAt > 0 && ImGui::GetTime() - g_restartAskedAt < 5;
-    if (ImGui::Button(asking ? "Press again to restart" : "Restart now"))
+    if (ImGui::Button(asking ? D3UiLocalize("Press again to restart") : D3UiLocalize("Restart now")))
     {
         if (asking)
         {
@@ -1158,7 +1159,7 @@ void D3OverlayMenu(bool & open)
     }
     s_onButtons |= ImGui::IsItemFocused();
     ImGui::SameLine();
-    if (ImGui::Button("Close"))
+    if (ImGui::Button(D3UiLocalize("Close")))
     {
         open = false;
     }
