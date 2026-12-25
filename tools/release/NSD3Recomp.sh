@@ -8,6 +8,8 @@
 #   ./NSD3Recomp.sh --prepare --game=<extracted Switch game: exefs/ and romfs/, or a .nup> [--data=<folder>]
 #       builds the game from the player's copy: runs tools/release.py with the release's Python,
 #       its output passed through, and exits with its exit code (RecompLauncher's setup step).
+#       With a Switch game, --ps4-pack=<PS4 game folder> also adds the PS4's larger textures, 1080p
+#       cutscenes and sharper fonts (docs/mods/PS4-PACK.md); --ps4-pack= takes them out again.
 #   ./NSD3Recomp.sh --setup [--game=<folder>] [--update=<folder>] [--data=<folder>]
 #       the same, asking for the folders it is not given (a folder picker on a desktop, else a
 #       question in the terminal) and showing its progress in a window. Without --game it reuses
@@ -39,7 +41,7 @@ script=$here/src/recomp/tools/release.py
 title="Diablo III (NSD3Recomp)"
 export PYTHONUTF8=1 PYTHONDONTWRITEBYTECODE=1
 
-mode=play data= game= update= server= switch_copy= ps4_copy= ask=
+mode=play data= game= update= server= switch_copy= ps4_copy= ps4_pack= pack_given= ask=
 for arg in "$@"; do
     case $arg in
         --prepare) mode=prepare ;;
@@ -50,6 +52,7 @@ for arg in "$@"; do
         --data=*) data=${arg#--data=} ;;
         --game=*) game=${arg#--game=} ;;
         --update=*) update=${arg#--update=} ;;
+        --ps4-pack=*) ps4_pack=${arg#--ps4-pack=} pack_given=1 ;;   # empty: take the pack out
         --switch=*) switch_copy=${arg#--switch=} ;;   # RecompLauncher's games list: each copy
         --ps4=*) ps4_copy=${arg#--ps4=} ;;            # built into <data>/switch and <data>/ps4
     esac
@@ -219,9 +222,20 @@ Switch folder; for a PS4 copy, then its update folder." || true
         if [ ! -d "$game/Update/CPKs" ] && [ -z "$beside" ]; then
             update=$(pick_folder "Its update folder (game version 2.7.7)") || return 1
         fi
+        # A Switch game can take the PS4's better art, from a player who owns both.
+        switch_game=
+        [ -f "$game/exefs/main" ] && switch_game=1
+        case $game in *.nup|*.NUP) switch_game=1 ;; esac
+        if [ -n "$switch_game" ] && [ -z "$pack_given" ] && [ ! -f "$data/ps4-pack.txt" ] &&
+            yes_no "Do you also have your own PS4 copy (Ultimate Evil Edition, with its 2.7.7 update)?
+Its larger textures, 1080p cutscenes and sharper text can be used in your Switch game.
+This is optional and needs about 11 GB free here."; then
+            ps4_pack=$(pick_folder "Your PS4 game folder (CUSA00242, CUSA00243, CUSA00433 or CUSA00434), with its update in it or beside it") && pack_given=1
+        fi
     fi
     set -- --game="$game"
     [ -n "$update" ] && set -- "$@" --update="$update"
+    [ -n "$pack_given" ] && set -- "$@" --ps4-pack="$ps4_pack"
 
     mkdir -p "$data/logs"
     log=$data/logs/setup.log
@@ -302,7 +316,7 @@ ${hint:-}" || true
     # The game's own arguments: everything but this script's.
     count=$#
     while [ "$count" -gt 0 ]; do
-        case $1 in --data=*|--setup|--game=*|--update=*) ;; *) set -- "$@" "$1" ;; esac
+        case $1 in --data=*|--setup|--game=*|--update=*|--ps4-pack=*) ;; *) set -- "$@" "$1" ;; esac
         shift
         count=$((count - 1))
     done
@@ -399,6 +413,7 @@ case $mode in
         set --
         [ -n "$game" ] && set -- "$@" --game="$game"
         [ -n "$update" ] && set -- "$@" --update="$update"
+        [ -n "$pack_given" ] && set -- "$@" --ps4-pack="$ps4_pack"
         [ -n "$switch_copy" ] && set -- "$@" --switch="$switch_copy"
         [ -n "$ps4_copy" ] && set -- "$@" --ps4="$ps4_copy"
         [ -n "$server" ] && set -- "$@" --server

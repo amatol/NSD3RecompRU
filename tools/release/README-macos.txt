@@ -73,6 +73,12 @@ recompdata/switch-copy and needs about 18 GB free for that. Give the file as the
 
     ./NSD3Recomp.sh --prepare --game="/path/to/Diablo III.nup"
 
+If you also have a PS4 copy (with its 2.7.7 update), your Switch game can use its larger textures,
+1080p cutscenes and sharper text. It needs about 11 GB free. Setup asks for it. Or add it to the command
+above:
+
+    --ps4-pack="/path/to/CUSA00242"
+
 Where things go
 ---------------
 Everything the setup and the game make is in recompdata/ here (or RecompLauncher's own data

@@ -344,14 +344,22 @@ endif()
 list(APPEND D3_DECOMP_SOURCES "${PROJECT_SOURCE_DIR}/src/mods/settings_game.cpp")
 # Text is drawn from ready-made font sets, one per display height. The Switch's data holds
 # the 900-line set (and a 720-line one) but none for 1080 or 2160 lines, so at another size
-# no text would appear: keep the 900-line set. The PS4 pack's Fonts part (D3_PS4_PACK
-# below) adds the PS4's 1080- and 2160-line sets, so with it the game picks its own.
-string(TOLOWER "${D3_PS4_PACK}" _ps4_parts_lower)
-if(NOT (D3_NO_SWITCH AND D3_MOD_LOOSE_FILES) AND NOT _ps4_parts_lower MATCHES "(^|,)fonts(,|$)")
+# no text would appear: keep the 900-line set. The PS4 pack's fonts (d3_ps4_pack_fonts,
+# src/mods/loose_files.cpp) have the PS4's 1080- and 2160-line sets for some languages, so
+# in those the game picks its own.
+if(NOT (D3_NO_SWITCH AND D3_MOD_LOOSE_FILES))
+    set(_switch_fonts "*d3_mod_start_str(\"render_size\")")
+    if(D3_MOD_LOOSE_FILES OR D3_PS4_PACK)
+        string(APPEND _switch_fonts " && !d3_ps4_pack_fonts()")
+        # Kind: mod.
+        d3_patch_source_lines("X/Client/Definitions/FontDefinition.cpp"
+            "static uint32 sFontConsoleGetResolutionFlags() {"
+            "extern \"C\" int d3_ps4_pack_fonts(void);\nstatic uint32 sFontConsoleGetResolutionFlags() {")
+    endif()
     # Kind: mod.
     d3_patch_source("X/Client/Definitions/FontDefinition.cpp"
-        --replace "dwResolutionFlags = 1 << FCR_2160P_BIT;" "dwResolutionFlags = 1 << (*d3_mod_start_str(\"render_size\") ? FCR_900P_BIT : FCR_2160P_BIT);"
-        --replace "dwResolutionFlags = 1 << FCR_1080P_BIT;" "dwResolutionFlags = 1 << (*d3_mod_start_str(\"render_size\") ? FCR_900P_BIT : FCR_1080P_BIT);")
+        --replace "dwResolutionFlags = 1 << FCR_2160P_BIT;" "dwResolutionFlags = 1 << (${_switch_fonts} ? FCR_900P_BIT : FCR_2160P_BIT);"
+        --replace "dwResolutionFlags = 1 << FCR_1080P_BIT;" "dwResolutionFlags = 1 << (${_switch_fonts} ? FCR_900P_BIT : FCR_1080P_BIT);")
 endif()
 
 # Pipelines made ahead (Metal only): each shader pass is told to the renderer as it is loaded
@@ -806,10 +814,6 @@ set(D3_MOD_DEV_TOOLS "" CACHE STRING "Mod: developer views on F5-F7 and a free c
 # it is turned on. The pack itself is made in CMakeLists.txt, once the save folder is known.
 set(D3_PS4_PACK "" CACHE STRING "Mod: the PS4 pack's parts (Textures, Video, Sound, Fonts; comma-separated), from your own PS4 copy; empty for none")
 set(D3_PS4_DIR "" CACHE PATH "Your PS4 copy for D3_PS4_PACK: the folder holding CPKs/, or one holding the base game and update folders; empty for game/ps4")
-string(TOLOWER "${D3_PS4_PACK}" _ps4_pack_lower)
-if(_ps4_pack_lower MATCHES "(^|,)textures(,|$)")
-    target_compile_definitions(d3_decomp_flags INTERFACE D3_PS4_TEXTURES=1)   # D3ModTextureCacheBudget
-endif()
 if(D3_PS4_PACK AND NOT D3_MOD_LOOSE_FILES)
     message(STATUS "Mod: the PS4 pack turns on loose game data files")
     set(D3_MOD_LOOSE_FILES 1 CACHE STRING "Mod: read game data files from <save folder>/loose before the archives; 1 to turn on, empty for off" FORCE)

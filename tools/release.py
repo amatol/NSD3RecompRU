@@ -159,11 +159,16 @@ class Stop(Exception):
     """Ends the step: the message is printed last, for the player."""
 
 
+PACK_INPUT = "ps4-pack"   # wrong_input's id for the PS4 copy a Switch game takes its better art from
+checking_pack = False     # copy_folders is reading that copy, not the game's
+
 GAME_INPUT = "game"   # the copy's input id in RecompLauncher: --input (switch or ps4) under its games list
 
 
 def wrong_input(input_id, reason):
-    if input_id == "game":
+    if checking_pack:
+        input_id, reason = PACK_INPUT, f"The PS4 copy: {reason}"
+    elif input_id == "game":
         input_id = GAME_INPUT
     print(f"wrong-input {input_id} {reason}", flush=True)
     raise Stop(reason)
@@ -639,7 +644,95 @@ def warm_up(data):
                 game.wait()
 
 
-def prepare_switch(data, folder):
+# --- the PS4 pack for a Switch game ----------------------------------------------------------
+#
+# A player who owns both can give the PS4 copy too (--ps4-pack): its larger textures, 1080p
+# films with 5.1 sound and sharper fonts go into <data>/pack (docs/mods/PS4-PACK.md), which the
+# game reads before the Switch's archives. The game is the same build with or without it.
+
+PACK_COPY = "ps4-pack.txt"   # in the data folder: the copy setup made the pack from
+PACK_FORMAT = 1              # raise when tools/ps4/ps4pack.py's output for these parts changes
+PACK_PARTS = [("textures", 40, "the PS4's textures"), ("cutscenes", 60, "the PS4's cutscenes")]
+SWITCH_PACK_SPACE = 11 << 30   # the pack is about 9.2 GB
+
+
+def pack_folders(folder):
+    """The folders of the PS4 copy the pack is made from: the same checks as a PS4 game's."""
+    global checking_pack
+    checking_pack = True
+    try:
+        return copy_folders(folder, None)
+    finally:
+        checking_pack = False
+
+
+def pack_made(data):
+    """What setup made the pack from (ps4-pack.txt), or None."""
+    try:
+        made = json.loads((data / PACK_COPY).read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return None
+    return made if isinstance(made, dict) else None
+
+
+def pack_ready(data, folders):
+    made = pack_made(data)
+    return bool(made and made.get("folders") == folders and made.get("format") == PACK_FORMAT
+                and (data / "pack" / "ps4pack.txt").is_file())
+
+
+def check_pack_copy(data, folder):
+    """The checks before a long build: the PS4 copy, the pack folder and the free space."""
+    folders = pack_folders(folder)
+    if mp.check_pack(data / "pack"):
+        wrong_input(PACK_INPUT, f"{data / 'pack'} holds the files of a game set up from a PS4 copy. Set the Switch "
+                                "game up in a release folder of its own to add the PS4's art to it.")
+    if not pack_ready(data, folders):
+        check_space(data, SWITCH_PACK_SPACE, "Adding the PS4's textures and cutscenes")
+    return folders
+
+
+def remove_pack(data):
+    """Deletes the pack a setup made; one the player made with ps4pack.py stays."""
+    if pack_made(data) is None:
+        return
+    say("Removing the PS4's textures, cutscenes and fonts from the Switch game.")
+    if not mp.run([sys.executable, ROOT / "tools" / "ps4" / "ps4pack.py", "--remove", "--out", data / "pack"]):
+        raise Stop("Could not remove the PS4's files: the lines above say why. Close the game, then set up again.")
+    (data / PACK_COPY).unlink()
+
+
+def make_pack(data, switch, given, folders):
+    if pack_ready(data, folders):
+        return
+    progress.stage(0.5, 0.99, "Adding the PS4's art", PACK_PARTS)
+    command = [sys.executable, "-u", ROOT / "tools" / "ps4" / "ps4pack.py", "--game", switch, "--out", data / "pack",
+               "--textures", "--fonts", "--video", "--sound", "--archive"]
+    for folder in folders:
+        command += ["--ps4", folder]
+    if not mp.run(command):
+        raise Stop("The game is built and can be played, but the PS4's textures and cutscenes could not be added: "
+                   "the lines above say why. Set up again to go on, or leave the PS4 copy out.")
+    (data / PACK_COPY).write_text(json.dumps({"copy": [given], "folders": folders, "format": PACK_FORMAT}, indent=2)
+                                  + "\n", encoding="utf-8")
+
+
+def prepare_switch(data, folder, ps4_pack=None):
+    """`ps4_pack`: the PS4 copy to take better art from; "" for none; None to leave a pack as it is."""
+    folders = check_pack_copy(data, ps4_pack) if ps4_pack else None
+    build_switch(data, folder, 0.5 if folders and not pack_ready(data, folders) else 1.0)
+    if folders:
+        make_pack(data, folder, os.path.abspath(ps4_pack), folders)
+    elif ps4_pack == "":
+        remove_pack(data)
+    progress.stage(1.0, 1.0, "Ready to play")
+
+
+def build_switch(data, folder, share):
+    """Builds the game, over the first `share` of the progress bar."""
+    def stage(low, high, text):
+        progress.stage(low * share, high * share, text)
+
     built = data / "built.txt"
     exe = data / "build" / mp.EXE
     use_data_folder(data)   # before the early return too: it points mp.PS4_WORK at the data folder
@@ -647,24 +740,23 @@ def prepare_switch(data, folder):
         # Linked again all the same: language packs added to the copy since (issue 122) need no
         # rebuild, only their archives beside the game's.
         link_archives([folder])
-        progress.stage(1.0, 1.0, "Already built")
         return
     if built.exists():
         built.unlink()
     check_tools(switch=True)
     clear_leftovers()
 
-    progress.stage(0.01, 0.03, "Copying the game's source")
+    stage(0.01, 0.03, "Copying the game's source")
     decomp = copy_decomp(data, "switch")
 
-    progress.stage(0.03, 0.04, "Listing your archives")
+    stage(0.03, 0.04, "Listing your archives")
     link_archives([folder])
 
-    progress.stage(0.04, 0.15, "Reading the game data from your copy's program")
+    stage(0.04, 0.15, "Reading the game data from your copy's program")
     switch_game_data(decomp, folder)
 
     fresh_build("switch")
-    progress.stage(0.15, 0.92, "Building the game")
+    stage(0.15, 0.92, "Building the game")
     if not (mp.run(switch_configure(decomp, folder)) and mp.run(["cmake", "--build", mp.PS4_BUILD])) \
             or not exe.exists():
         raise Stop("The build failed: the lines above say why.")
@@ -674,10 +766,9 @@ def prepare_switch(data, folder):
                       "Set D3_VULKAN_INCLUDE to a folder holding vulkan/vulkan.h, then set up again."))
     (mp.PS4_BUILD / SWITCH_MARK).write_text(folder + "\n")
 
-    progress.stage(0.92, 0.99, "Translating the game's shaders")
+    stage(0.92, 0.99, "Translating the game's shaders")
     switch_shaders(data, folder)
     built.write_text(stamp([folder]))
-    progress.stage(1.0, 1.0, "Ready to play")
 
 
 # --- the steps -----------------------------------------------------------------------------
@@ -1017,6 +1108,13 @@ def check_switch_program(folder):
                             "applied (the update's ExeFS replaces the base game's).")
 
 
+def check_pack_text(data, args):
+    """--check's part about the PS4 copy a Switch game takes better art from: what `ok` adds."""
+    if not args.ps4_pack:
+        return ""
+    return f", with the PS4's textures, cutscenes and fonts from {', '.join(check_pack_copy(data, args.ps4_pack))}"
+
+
 def check(args):
     """--check: the folders' checks the setup starts with, and the free space it needs, with
     nothing built or unpacked, so a setup window can say what is wrong before the long build.
@@ -1045,7 +1143,8 @@ def check(args):
         out = data / NUP_FOLDER / container.uuid.hex()
         if not nup.unpacked(container, out):
             check_space(data, sum(r.size for r in files.values()) + NUP_SPACE + SWITCH_SPACE, "Unpacking your .nup")
-        print(f"ok A Switch .nup: {', '.join(p.name for p in used)}", flush=True)
+        art = check_pack_text(data, args)
+        print(f"ok A Switch .nup: {', '.join(p.name for p in used)}{art}", flush=True)
         return
     import zar
     if zar.is_zar(game):
@@ -1071,7 +1170,8 @@ def check(args):
         check_switch_program(switch)
         if not built:
             check_space(data, SWITCH_SPACE, "The setup")
-        print(f"ok A Switch copy at game version 2.7.7, in {switch}", flush=True)
+        art = check_pack_text(data, args)
+        print(f"ok A Switch copy at game version 2.7.7, in {switch}{art}", flush=True)
         return
     if os.path.isdir(os.path.join(game, "exefs")) or os.path.isdir(os.path.join(game, "romfs")):
         wrong_input("game", f"{game} has no exefs\\main. Extract both the game's ExeFS (exefs) and RomFS (romfs) "
@@ -1130,8 +1230,10 @@ def prepare(args):
         wrong_input("game", f"{args.game} is not a Switch copy. Pick the folder you extracted your Switch game into "
                             "(exefs and romfs) or its .nup here, and the PS4 copy for the PS4 game.")
     if switch:
-        prepare_switch(data, switch)
+        prepare_switch(data, switch, args.ps4_pack)
         return switch
+    if args.ps4_pack:
+        wrong_input(PACK_INPUT, "The game is a PS4 copy, which has the PS4's art already: leave this out.")
     if args.android:
         wrong_input("game", "The Android step needs a Switch copy (exefs/ and romfs/, or a .nup of it): Android "
                             "runs the Switch build only (docs/ANDROID.md).")
@@ -1139,6 +1241,7 @@ def prepare(args):
     built = data / "built.txt"
     exe = data / "build" / mp.EXE
     use_data_folder(data)   # before the early return too: it points mp.PS4_WORK at the data folder
+    remove_pack(data)       # a Switch game set up here before: its pack is not a PS4 game's
     if built.exists() and exe.exists() and built.read_text() == stamp(folders):
         # Space an earlier setup could not give back (a drive too full to compact the pack).
         mp.compact_pack(data / "pack")
@@ -1397,6 +1500,10 @@ def main():
                                      "(RecompLauncher's Switch game)")
     ap.add_argument("--ps4", help="with --prepare, in place of --game: your PS4 copy, built into <data>/ps4 "
                                   "(RecompLauncher's PS4 game)")
+    ap.add_argument("--ps4-pack", metavar="FOLDER",
+                    help="with a Switch copy: your PS4 copy too (its folder or .zar, with the 2.7.7 update in it or "
+                         "beside it), whose larger textures, 1080p cutscenes and sharper fonts the game then uses "
+                         "(about 9 GB; docs/mods/PS4-PACK.md). Empty removes them; left out, nothing changes")
     ap.add_argument("--switch-extras", help="with a PS4 copy: your Switch copy (exefs/ and romfs/, 2.7.7), from which "
                                             "the Switch edition's own content (the amiibo Portal Device) is added "
                                             "to the PS4 game (tools/switch/switchextras.py); optional")

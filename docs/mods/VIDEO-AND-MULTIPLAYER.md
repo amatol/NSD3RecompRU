@@ -104,8 +104,9 @@ upscaling; on Windows and Linux (Vulkan) FSR 1 upscaling and RCAS sharpening.
     change of act. Unset or -1 (Auto) caches 3 GB on a computer with less than 24 GB of
     memory and a fifth of its memory from there, up to 6 GB (at 32 GB), never more than a
     fifth; `0` (Fixed) caches 3 GB whatever the memory; 1 to 64 caches that many GB. The cache takes memory
-    only as it fills. d3.log names the amount ("textures: cache up to ..."). Builds with the
-    Switch's textures, and phones and tablets, always keep the Switch's amount.
+    only as it fills. d3.log names the amount ("textures: cache up to ..."). A game with
+    only the Switch's textures (no [PS4 pack](PS4-PACK.md)), and phones and tablets, always keep the
+    Switch's amount.
   - `fxaa` (on by default, every renderer): the game's own FXAA pass. Turning it off gives
     a sharper picture, which suits MSAA or a big render size.
   - `ssgi` (Bounce light, 0 to 2, off unless set; 0.5 subtle, 1 normal, 2 strong): light bounces

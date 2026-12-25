@@ -5,6 +5,7 @@
 //   NSD3Recomp.exe --prepare --game=<extracted Switch game: exefs and romfs, or a .nup> [--data=<folder>]
 //       builds the game from the player's copy: runs tools/release.py with the release's
 //       Python, passing its output through, and exits with its exit code.
+//   ... --ps4-pack=<PS4 game folder> with a Switch game: adds the PS4's better art (empty: removes it)
 //   NSD3Recomp.exe --android --game=<extracted Switch game, or a .nup> [--accept-android-licence]
 //                  [--android-device=<serial>] [--data=<folder>]
 //       beta: the same, then builds the game for the Android device connected with USB and
@@ -392,7 +393,8 @@ static void TranslateShaders(HANDLE out)
 // --- the setup window --------------------------------------------------------------------------
 //
 // Started with no arguments before the game is built (and not by RecompLauncher), or with --setup:
-// a window that asks whether the copy is a PS4 or a Switch one, picks its folders, checks them
+// a window that asks whether the copy is a PS4 or a Switch one, picks its folders (for a Switch
+// game also, optionally, the PS4 copy its better art comes from, docs/mods/PS4-PACK.md), checks them
 // right away (tools/release.py --check: the folders, the update's version, the free space),
 // runs the setup step (release.py --prepare) with a progress bar fed by its `progress` lines, and
 // on failure shows its last lines, all of its output being saved to <data>\logs\setup.log. The
@@ -634,10 +636,10 @@ static int BuiltBy(wchar_t * built, size_t size)
 
 // The folders the last setup used, from built.txt's "copy": the game, then for a PS4 copy
 // whose update was a folder of its own, the update. 0 when there is none.
-static int BuiltFolders(wchar_t * game, wchar_t * update)
+static int CopyFolders(const wchar_t * file, wchar_t * game, wchar_t * update)
 {
     wchar_t path[LONG_PATH];
-    _snwprintf(path, LONG_PATH, L"%ls\\built.txt", g_data);
+    _snwprintf(path, LONG_PATH, L"%ls\\%ls", g_data, file);
     char * stamp = ReadSmall(path);
     const char * at = JsonValue(stamp, "copy", 1);
     game[0] = update[0] = 0;
@@ -652,6 +654,11 @@ static int BuiltFolders(wchar_t * game, wchar_t * update)
     }
     free(stamp);
     return game[0] != 0;
+}
+
+static int BuiltFolders(wchar_t * game, wchar_t * update)
+{
+    return CopyFolders(L"built.txt", game, update);
 }
 
 // The first line of a release text (its version), and the rest on one line, for the log.
@@ -797,8 +804,10 @@ static void FreeOutput(Output * o)
 }
 
 // Runs the release's Python on release.py with `what` (--check or --prepare) and the folders,
-// reading its output into `o`. In `job` when one is given. Returns its exit code, or -1.
-static DWORD RunRelease(const wchar_t * what, const wchar_t * game, const wchar_t * update, Output * o, HANDLE job)
+// reading its output into `o`. For a Switch game (`kind`), `update` is the PS4 copy its better art
+// comes from, or empty for none. In `job` when one is given. Returns its exit code, or -1.
+static DWORD RunRelease(const wchar_t * what, const wchar_t * kind, const wchar_t * game, const wchar_t * update,
+                        Output * o, HANDLE job)
 {
     static const wchar_t * noPython =
         L"This release's Python is missing (toolchain\\python): download the release again.";
@@ -823,16 +832,21 @@ static DWORD RunRelease(const wchar_t * what, const wchar_t * game, const wchar_
     AppendArg(line, 32768, what);
     _snwprintf(arg, LONG_PATH + 16, L"--game=%ls", game);
     AppendArg(line, 32768, arg);
-    if (update && *update)
+    if (wcscmp(kind, L"switch") == 0)
+    {
+        _snwprintf(arg, LONG_PATH + 16, L"--ps4-pack=%ls", update);
+        AppendArg(line, 32768, arg);
+    }
+    else if (*update)
     {
         _snwprintf(arg, LONG_PATH + 16, L"--update=%ls", update);
         AppendArg(line, 32768, arg);
     }
     _snwprintf(arg, LONG_PATH + 16, L"--data=%ls", g_data);
     AppendArg(line, 32768, arg);
-    if (wcscmp(what, L"--check") == 0 && *g_expect)
+    if (wcscmp(what, L"--check") == 0 && *kind)
     {
-        _snwprintf(arg, LONG_PATH + 16, L"--expect=%ls", g_expect);
+        _snwprintf(arg, LONG_PATH + 16, L"--expect=%ls", kind);
         AppendArg(line, 32768, arg);
     }
 
@@ -959,6 +973,7 @@ static wchar_t * Explain(Output * o, int lines, const wchar_t * after)
 typedef struct
 {
     LONG number;
+    wchar_t kind[8];    // L"ps4" or L"switch"
     wchar_t game[LONG_PATH], update[LONG_PATH];
 } Job;
 
@@ -969,16 +984,23 @@ typedef struct
     wchar_t * text;
 } Result;
 
+// Whether a wrong-input line is about the second box: a PS4 game's update, or the PS4 copy a
+// Switch game takes its better art from.
+static int SecondField(const wchar_t * wrongId)
+{
+    return wrongId && (wcscmp(wrongId, L"update") == 0 || wcscmp(wrongId, L"ps4-pack") == 0);
+}
+
 static DWORD WINAPI CheckThread(void * param)
 {
     Job * job = (Job *)param;
     Output o = {0};
-    DWORD code = RunRelease(L"--check", job->game, job->update, &o, NULL);
+    DWORD code = RunRelease(L"--check", job->kind, job->game, job->update, &o, NULL);
     Result * r = (Result *)calloc(1, sizeof *r);
     if (r)
     {
         r->ok = code == 0 && o.ok;
-        r->field = o.wrongId && wcscmp(o.wrongId, L"update") == 0 ? IDC_UPDATE : IDC_GAME;
+        r->field = SecondField(o.wrongId) ? IDC_UPDATE : IDC_GAME;
         r->text = r->ok ? Dup(o.ok) : Explain(&o, 1, NULL);
         PostMessageW(g_win, WM_APP_CHECKED, (WPARAM)job->number, (LPARAM)r);
     }
@@ -1004,24 +1026,24 @@ static DWORD WINAPI SetupThread(void * param)
     if (o.log)
     {
         static wchar_t head[3 * LONG_PATH];
-        _snwprintf(head, 3 * LONG_PATH, L"NSD3Recomp setup window\r\nGame: %ls\r\nUpdate: %ls\r\nData: %ls\r\n\r\n",
-                   job->game, *job->update ? job->update : L"(none given)", g_data);
+        _snwprintf(head, 3 * LONG_PATH, L"NSD3Recomp setup window\r\nGame: %ls\r\n%ls: %ls\r\nData: %ls\r\n\r\n",
+                   job->game, wcscmp(job->kind, L"switch") == 0 ? L"PS4 copy for its art" : L"Update", *job->update ? job->update : L"(none given)", g_data);
         WriteUtf8(o.log, head);
     }
     // The quick checks first, so a wrong folder or a full drive is said before the long build.
-    DWORD code = RunRelease(L"--check", job->game, job->update, &o, g_job);
+    DWORD code = RunRelease(L"--check", job->kind, job->game, job->update, &o, g_job);
     if (code == 0 && !g_stopped)
     {
         FreeOutput(&o);
         o.log = log == INVALID_HANDLE_VALUE ? NULL : log;
         o.progress = 1;
-        code = RunRelease(L"--prepare", job->game, job->update, &o, g_job);
+        code = RunRelease(L"--prepare", job->kind, job->game, job->update, &o, g_job);
     }
     Result * r = (Result *)calloc(1, sizeof *r);
     if (r)
     {
         r->ok = code == 0 && !g_stopped;
-        r->field = o.wrongId && wcscmp(o.wrongId, L"update") == 0 ? IDC_UPDATE : o.wrongId ? IDC_GAME : 0;
+        r->field = SecondField(o.wrongId) ? IDC_UPDATE : o.wrongId ? IDC_GAME : 0;
         if (!r->ok)
         {
             static wchar_t after[LONG_PATH + 512];
@@ -1064,7 +1086,8 @@ static int RememberedPath(int which, wchar_t * path)
     return 1;
 }
 
-// The remembered kind (L"ps4" or L"switch"), game and update, each on a line in UTF-8.
+// The remembered kind (L"ps4" or L"switch"), game and update (for a Switch game, the PS4 copy its
+// better art comes from), each on a line in UTF-8.
 static int LoadFolders(wchar_t * kind, wchar_t * game, wchar_t * update)
 {
     for (int which = 0; which < 2; which++)
@@ -1162,28 +1185,36 @@ static void Status(const wchar_t * text)
 
 static void ShowKind(void)
 {
+    // The second box is the update of a PS4 game and, for a Switch game, the PS4 copy its better
+    // art comes from: each kind keeps its own text.
+    static wchar_t second[2][LONG_PATH];
+    static int shown = -1;
     int sw = IsSwitch();
+    if (shown >= 0 && shown != sw)
+    {
+        GetWindowTextW(Item(IDC_UPDATE), second[shown], LONG_PATH);
+        SetWindowTextW(Item(IDC_UPDATE), second[sw]);
+    }
+    shown = sw;
+    SetWindowTextW(Item(IDC_UPDATE_LABEL),
+                   sw ? L"Optional: your PS4 copy too (with its 2.7.7 update in it or beside it), for its larger "
+                        L"textures, 1080p cutscenes and sharper text. Needs 11 GB. Leave it empty for none."
+                      : L"Its update folder or .zar, to game version 2.7.7 (update 1.47 for CUSA00242). Leave it "
+                        L"empty when it sits beside the game as CUSA00242-patch (or CUSA00242-patch.zar), or is "
+                        L"copied into the game.");
     SetWindowTextW(Item(IDC_GAME_LABEL),
                    sw ? L"Your Switch game: the folder you extracted it into with the 2.7.7 update (holding exefs and "
                         L"romfs), or a .nup holding it"
                       : L"Your PS4 game folder: CUSA00242 (or the Brazilian CUSA00243 or European CUSA00433 / CUSA00434), the one holding eboot.bin and "
                         L"CPKs, or the game kept as a .zar (CUSA00242.zar)");
     SetWindowTextW(Item(IDC_GAME_NUP), sw ? L"A .nup..." : L"A .zar...");
-    ShowWindow(Item(IDC_UPDATE_LABEL), sw ? SW_HIDE : SW_SHOW);
-    ShowWindow(Item(IDC_UPDATE), sw ? SW_HIDE : SW_SHOW);
-    ShowWindow(Item(IDC_UPDATE_BROWSE), sw ? SW_HIDE : SW_SHOW);
-    ShowWindow(Item(IDC_UPDATE_ZAR), sw ? SW_HIDE : SW_SHOW);
 }
 
 static void Folders(wchar_t * game, wchar_t * update)
 {
     wcscpy(g_expect, IsSwitch() ? L"switch" : L"ps4");
     GetWindowTextW(Item(IDC_GAME), game, LONG_PATH);
-    update[0] = 0;
-    if (!IsSwitch())
-    {
-        GetWindowTextW(Item(IDC_UPDATE), update, LONG_PATH);
-    }
+    GetWindowTextW(Item(IDC_UPDATE), update, LONG_PATH);
     // Quotes pasted with a path.
     wchar_t * fields[2] = {game, update};
     for (int i = 0; i < 2; i++)
@@ -1211,6 +1242,7 @@ static void Check(int force)
         return;
     }
     Folders(job->game, job->update);
+    wcscpy(job->kind, g_expect);
     if (!force && wcscmp(job->game, g_checked[0]) == 0 && wcscmp(job->update, g_checked[1]) == 0
         && wcscmp(g_expect, g_checkedKind) == 0)
     {
@@ -1288,13 +1320,13 @@ static void Browse(int field, int pick)
     {
         COMDLG_FILTERSPEC types[] = {{L"PS4 game kept as a ZArchive (.zar)", L"*.zar"}, {L"All files", L"*.*"}};
         IFileOpenDialog_SetFileTypes(dialog, 2, types);
-        IFileOpenDialog_SetTitle(dialog, field == IDC_UPDATE ? L"Your PS4 update's .zar (game version 2.7.7)"
+        IFileOpenDialog_SetTitle(dialog, field == IDC_UPDATE && !IsSwitch() ? L"Your PS4 update's .zar (game version 2.7.7)"
                                                              : L"Your PS4 game's .zar (CUSA00242, CUSA00243, CUSA00433 or CUSA00434)");
     }
     else
     {
-        IFileOpenDialog_SetTitle(dialog, field == IDC_UPDATE ? L"Your PS4 update folder (game version 2.7.7)"
-                                         : IsSwitch() ? L"The folder you extracted your Switch game into"
+        IFileOpenDialog_SetTitle(dialog, field == IDC_UPDATE && !IsSwitch() ? L"Your PS4 update folder (game version 2.7.7)"
+                                         : field == IDC_GAME && IsSwitch() ? L"The folder you extracted your Switch game into"
                                                       : L"Your PS4 game folder (CUSA00242, CUSA00243, CUSA00433 or CUSA00434)");
     }
     wchar_t current[LONG_PATH];
@@ -1353,6 +1385,7 @@ static void Start(void)
         return;
     }
     Folders(job->game, job->update);
+    wcscpy(job->kind, g_expect);
     if (!*job->game)
     {
         free(job);
@@ -1434,10 +1467,7 @@ static void Build(void)
     Make(L"EDIT", L"", ES_AUTOHSCROLL | WS_TABSTOP | WS_GROUP, 16, 122, WIDTH - 32 - 196, 24, IDC_GAME);
     Make(L"BUTTON", L"Browse...", BS_PUSHBUTTON | WS_TABSTOP, WIDTH - 16 - 188, 121, 90, 26, IDC_GAME_BROWSE);
     Make(L"BUTTON", L"A .nup...", BS_PUSHBUTTON | WS_TABSTOP, WIDTH - 16 - 90, 121, 90, 26, IDC_GAME_NUP);
-    Make(L"STATIC",
-         L"Its update folder or .zar, to game version 2.7.7 (update 1.47 for CUSA00242). Leave it empty when it "
-         L"sits beside the game as CUSA00242-patch (or CUSA00242-patch.zar), or is copied into the game.",
-         0, 16, 156, WIDTH - 32, 32, IDC_UPDATE_LABEL);
+    Make(L"STATIC", L"", 0, 16, 156, WIDTH - 32, 32, IDC_UPDATE_LABEL);
     Make(L"EDIT", L"", ES_AUTOHSCROLL | WS_TABSTOP, 16, 190, WIDTH - 32 - 196, 24, IDC_UPDATE);
     Make(L"BUTTON", L"Browse...", BS_PUSHBUTTON | WS_TABSTOP, WIDTH - 16 - 188, 189, 90, 26, IDC_UPDATE_BROWSE);
     Make(L"BUTTON", L"A .zar...", BS_PUSHBUTTON | WS_TABSTOP, WIDTH - 16 - 90, 189, 90, 26, IDC_UPDATE_ZAR);
@@ -1467,6 +1497,12 @@ static void Build(void)
         wcscpy(kind, Exists(game, L"exefs") || (n > 4 && _wcsicmp(game + n - 4, L".nup") == 0) ? L"switch" : L"ps4");
     }
     int sw = wcscmp(kind, L"switch") == 0;
+    if (sw && !*update)
+    {
+        // A pack made with --ps4-pack: shown, so that Set up keeps it.
+        wchar_t none[LONG_PATH];
+        CopyFolders(L"ps4-pack.txt", update, none);
+    }
     SendMessageW(Item(sw ? IDC_SWITCH : IDC_PS4), BM_SETCHECK, BST_CHECKED, 0);
     SetWindowTextW(Item(IDC_GAME), game);
     SetWindowTextW(Item(IDC_UPDATE), update);
@@ -1848,7 +1884,7 @@ static LRESULT CALLBACK SetupProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lPa
             }
             else
             {
-                Add(&t, r->field == IDC_UPDATE ? L"The update folder: " : L"");
+                Add(&t, r->field == IDC_UPDATE && !IsSwitch() ? L"The update folder: " : L"");
                 Add(&t, r->text);
             }
             Status(t.s ? t.s : L"");
@@ -2269,6 +2305,7 @@ static int Play(int argc, wchar_t ** argv)
     for (int i = 1; i < argc; i++)
     {
         if (!StartsWith(argv[i], L"--data=") && !StartsWith(argv[i], L"--game=") && !StartsWith(argv[i], L"--update=")
+            && !StartsWith(argv[i], L"--ps4-pack=")
             && wcscmp(argv[i], L"--setup") != 0)
         {
             AppendArg(line, 32768, argv[i]);
