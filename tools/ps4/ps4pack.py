@@ -736,7 +736,9 @@ def build_textures(arc, ps4, romfs, out, write, log):
     ps = game_files(arc, ps4, 'textures\\', ARCHIVES.__contains__)
     done = skipped = 0
     reasons = {}
-    for k in sorted(ps):
+    tick = counter('textures', len(ps))
+    for at, k in enumerate(sorted(ps)):
+        tick(at + 1)
         if k in nx:
             pp, name = ps[k]
             ph = arc.head(pp, name)
@@ -759,8 +761,6 @@ def build_textures(arc, ps4, romfs, out, write, log):
                 continue
             if write('Textures/%d.tex' % sno, d):
                 done += 1
-            if (done + skipped) % 1000 == 0:
-                print('  textures: %d' % (done + skipped), flush=True)
     print('textures: %d written, %d left out (%s)' % (
         done, skipped, ', '.join('%s %d' % kv for kv in sorted(reasons.items(), key=lambda kv: -kv[1]))))
 
@@ -1834,8 +1834,10 @@ def build_cutscenes(arc, ps4, romfs, out, write, log, locale, video, sound):
         return
     what = 'picture and sound' if video and sound else 'picture' if video else 'sound'
     done = same = skipped = 0
+    tick = counter('cutscenes', len(ps))
     with tempfile.TemporaryDirectory() as tmp:
-        for k in sorted(ps):
+        for at, k in enumerate(sorted(ps)):
+            tick(at + 1)
             if k not in nx:
                 continue
             name = nx[k][1]
@@ -1871,7 +1873,13 @@ def build_cutscenes(arc, ps4, romfs, out, write, log, locale, video, sound):
                 data = pd
             else:
                 if not shutil.which('ffmpeg'):
-                    sys.exit('%s: mixing the two versions\' films needs ffmpeg' % name)
+                    if not (video and sound):
+                        sys.exit('%s: mixing the two versions\' films needs ffmpeg' % name)
+                    # A few films (three, for their extra sound tracks) out of the whole pack.
+                    print('%s: left as the Switch\'s (mixing the two versions needs ffmpeg)' % name)
+                    log.write('%s left out: no ffmpeg (%s)\n' % (name, note))
+                    skipped += 1
+                    continue
                 a, b, c = (os.path.join(tmp, x) for x in ('ps4.ogv', 'nx.ogv', 'out.ogv'))
                 open(a, 'wb').write(pd)
                 open(b, 'wb').write(nd)

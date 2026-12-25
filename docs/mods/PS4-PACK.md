@@ -35,28 +35,32 @@ others (the 1.0 arenas', say). Taking one part of a film without the other needs
 ## In a release (`NSD3Recomp.exe`, `NSD3Recomp.sh`)
 
 This is for a game set up from a **Switch copy**; one set up from a PS4 copy already has the
-PS4's textures and fonts. A release reads the pack from **`recompdata/pack`**, not from
-`save/2.7.7/loose`, and the setup window has no option for it yet. Set the game up first, close
-it, then run this in the release's folder (on one line), with your own two folders:
+PS4's textures and fonts. You need both copies, about 11 GB free, and nothing typed:
 
-```bat
-toolchain\python\python.exe src\recomp\tools\ps4\ps4pack.py --ps4 "D:\PS4" --game "D:\Switch\Diablo III 2.7.7" --out recompdata\pack --textures --video --sound
-```
+- **Windows**: start `NSD3Recomp.exe --setup`, and with **A Switch copy** chosen, put your PS4 game
+  folder (or `.zar`) in the second box, then press **Set up**. Empty the box and set up again to
+  take the pack out.
+- **Linux and macOS**: a first `./NSD3Recomp.sh --setup` asks for it after your Switch copy. For a
+  game that is already set up, or on any system from a terminal:
 
-On Linux and macOS the program is `toolchain/python/bin/python3`, with `/` in the paths. `--ps4`
-is described above, and `--game` is the folder holding `exefs` and `romfs` (the one unpacked from
-a `.nup` is in `recompdata/switch-copy`). In RecompLauncher's data folder the pack goes in
-`switch/pack`. There is nothing to rebuild: start the game again. If you already made the pack in
-another folder, move that folder's contents into `recompdata/pack` instead.
+  ```sh
+  ./NSD3Recomp.sh --prepare --game="/path/to/Diablo III 2.7.7" --ps4-pack=/path/to/CUSA00242
+  ```
 
-To check that it is used, open `recompdata/logs/d3.log` after a start: `loose: files from ...`
-names the folder being read. Start the game with the environment variable `D3_LOOSE_LOG=1` and the
-log also lists each file taken from it. The pack stays in its own folder, so the size of the build
-doesn't change.
+  `--ps4-pack=` with nothing after it takes the pack out; without the option, a pack stays as it is.
 
-Two things still need a build of your own with `D3_PS4_PACK` (below): the Fonts part, which
-does nothing in a release's Switch build, and the larger texture memory limit, without which the
-larger textures can cause short stutters on entering a new area.
+The PS4 copy's 2.7.7 update must be in the game folder or beside it (`CUSA00242-patch`). Setup puts
+all four parts in `recompdata/pack`; a game that is already built isn't built again. Not
+in RecompLauncher yet.
+
+**To check that it is used**, look for **PS4 pack: In use** in the game's Options > Video, whose
+description lists what the pack has. `recompdata/logs/d3.log` says `loose: PS4 pack in use:` too.
+Start the game with the environment variable `D3_LOOSE_LOG=1` and the log lists each file taken from
+the pack. The pack stays in its own folder, so the size of the build doesn't change.
+
+A pack made by hand works as well: give `ps4pack.py` `--out recompdata/pack` (a release doesn't read
+`save/2.7.7/loose`), or move the files you have into that folder. Setup doesn't remove one it
+didn't make.
 
 ## In a build of your own
 
@@ -84,8 +88,8 @@ What the PS4 data holds, and what the pack leaves out:
   are for 720 and 900 lines, so the render-size mod (`D3_MOD_RENDER_SIZE`) makes the game
   use the 900-line set at any height. The PS4's are for 1080 and 2160 lines. The pack keeps
   the Switch's sets and adds the PS4's (their atlases untiled as the textures are, their
-  point sizes merged in size order), and with the Fonts part chosen the build lets the game
-  pick the set for its height. The fonts' localized copies share one SNO number, so the
+  point sizes merged in size order), and in the pack's languages the game picks the set
+  for its height. The fonts' localized copies share one SNO number, so the
   pack writes one per language as `Font/<locale>/<sno>.fnt`, which the Loose Files mod
   takes before `Font/<sno>.fnt`; other languages keep the Switch's fonts. The PS4's sets
   lack the Polish, Cyrillic and Japanese characters the Switch's base fonts carry, so a

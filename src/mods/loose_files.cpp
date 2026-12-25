@@ -1092,6 +1092,86 @@ static int sReadIndex(const std::string & sPath)
     return nAdded;
 }
 
+// The PS4 pack in the folder of a Switch build (docs/mods/PS4-PACK.md): what ps4pack.txt, its
+// list of files ("<part>\t<file>" lines), says it holds. Read once, and without sLooseFolder:
+// the textures' cache asks before the folder is mounted.
+struct Ps4Pack
+{
+    int nParts;             // d3_ps4_pack_parts
+    char szFonts[256];      // the languages it has fonts for: " enUS frFR "
+};
+
+static const Ps4Pack & sPs4Pack()
+{
+    static Ps4Pack tPack;
+    static std::once_flag tOnce;
+    std::call_once(tOnce, [] {
+#ifndef D3_NO_SWITCH
+        const char * szEnv = getenv("D3_SNO_DIR");
+        char szPath[4096];
+        snprintf(szPath, sizeof szPath, "%s%s/ps4pack.txt", szEnv && *szEnv ? szEnv : d3_save_dir(),
+                 szEnv && *szEnv ? "" : "/loose");
+        FILE * f = fopen(szPath, "r");
+        if (!f)
+        {
+            return;
+        }
+        strcpy(tPack.szFonts, " ");
+        char szLine[1024];
+        while (fgets(szLine, sizeof szLine, f))
+        {
+            if (strncmp(szLine, "textures\t", 9) == 0)
+            {
+                tPack.nParts |= 1;
+            }
+            else if (strncmp(szLine, "cutscenes\t", 10) == 0)
+            {
+                tPack.nParts |= 2;
+            }
+            else if (strncmp(szLine, "fonts\t", 6) == 0)
+            {
+                // Font/<locale>/<sno>.fnt
+                tPack.nParts |= 4;
+                char szLocale[16];
+                if (sscanf(szLine + 6, "%*[^/]/%14[^/]/", szLocale) == 1)
+                {
+                    char szWord[20];
+                    snprintf(szWord, sizeof szWord, " %s ", szLocale);
+                    const size_t n = strlen(tPack.szFonts);
+                    if (!strstr(tPack.szFonts, szWord) && n + strlen(szWord) < sizeof tPack.szFonts)
+                    {
+                        strcpy(tPack.szFonts + n, szWord + 1);
+                    }
+                }
+            }
+        }
+        fclose(f);
+        if (tPack.nParts)
+        {
+            fprintf(stderr, "loose: PS4 pack in use:%s%s%s\n", tPack.nParts & 1 ? " textures" : "",
+                    tPack.nParts & 2 ? " cutscenes" : "", tPack.nParts & 4 ? " fonts" : "");
+        }
+#endif
+    });
+    return tPack;
+}
+
+// The PS4 pack's parts a Switch build reads: 1 textures, 2 cutscenes, 4 fonts; 0 with no pack,
+// and in a build from PS4 files, whose data is all the PS4's.
+extern "C" int d3_ps4_pack_parts(void)
+{
+    return sPs4Pack().nParts;
+}
+
+// Whether the pack has the PS4's fonts, with their 1080- and 2160-line sets, for the language the
+// game is in. The other languages keep the Switch's, whose sets stop at 900 lines.
+extern "C" int d3_ps4_pack_fonts(void)
+{
+    char szWord[20];
+    snprintf(szWord, sizeof szWord, " %s ", XLocaleToString(UnicodeText::GetCurrentLocale()));
+    return strstr(sPs4Pack().szFonts, szWord) != NULL;
+}
+
 // Once the game's file list is read: add the files index.txt names. Returns bRead unchanged.
 BOOL D3ModLooseRegister(BOOL bRead)
 {

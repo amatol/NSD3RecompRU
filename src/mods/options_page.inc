@@ -715,6 +715,16 @@ void sDescription(const D3ModRow & tRow, const char * szHelp, CRefString & sText
             snprintf(szText + n, sizeof szText - n, " Season %d ends at the next start.", nSeason);
         }
     }
+    if (strcmp(tRow.szName, "ps4_pack") == 0 && d3_ps4_pack_parts)
+    {
+        const int nParts = d3_ps4_pack_parts();
+        const bool bFonts = d3_ps4_pack_fonts && d3_ps4_pack_fonts() != 0;
+        const size_t n = strlen(szText);
+        snprintf(szText + n, sizeof szText - n, " It has:%s%s%s%s.", nParts & 1 ? " larger textures" : "",
+                 nParts & 2 ? (nParts & 1 ? ", 1080p cutscenes" : " 1080p cutscenes") : "",
+                 nParts & 4 ? (nParts & 3 ? ", sharper text" : " sharper text") : "",
+                 (nParts & 4) && !bFonts ? " (not in your language)" : "");
+    }
     if (strcmp(tRow.szName, "render_size") == 0 && d3_present_size)
     {
         int nWidth = 0, nHeight = 0;
@@ -1218,7 +1228,7 @@ void D3ModOptionsChose(Selection & tSelection, int32 nIndex)
     }
     D3ModRow tRow;
     char szValue[64], szLabel[64];
-    if (!sModRow(tSelection.m_eOptionID, tRow) || !sIsSet(tRow))
+    if (!sModRow(tSelection.m_eOptionID, tRow) || !sIsSet(tRow) || strcmp(tRow.szName, "ps4_pack") == 0)
     {
         return;
     }
