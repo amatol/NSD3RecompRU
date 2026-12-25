@@ -5,6 +5,9 @@
 
 // The mods' settings (d3_mod_*), so a mod's patched line can ask for one without declaring it.
 #include "d3_mod_settings.h"
+// The game text language's name for the mods' own menu strings (D3UiLocalize), so a patched
+// line can show a label in the game's text language.
+#include "../mods/localization.h"
 // The frame-pacing log's "why" timers (D3WhyScope, d3_why_push/pop), so a patched line can time
 // the work that stalls frames.
 #include "d3_why.h"

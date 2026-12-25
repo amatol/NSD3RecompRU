@@ -25,6 +25,7 @@
 // On touch screens the on-screen pad is player one's: its buttons are the pad's, so the
 // layout applies to them as to a real pad.
 #include "X/Sigma/RefString.h"
+#include "localization.h"
 
 #include <stdio.h>
 #include <string.h>
@@ -254,7 +255,8 @@ void Save(int nPlayer, const int * arButton)
 const char * SchemeName(const ButtonName & t)
 {
     const int nScheme = d3_controller_scheme();
-    return nScheme == 1 ? t.szXbox : nScheme == 2 ? t.szPlayStation : D3ModNonSwitchData() ? t.szPs4Switch : t.szSwitch;
+    const char * szName = nScheme == 1 ? t.szXbox : nScheme == 2 ? t.szPlayStation : D3ModNonSwitchData() ? t.szPs4Switch : t.szSwitch;
+    return D3UiLocalize(szName);
 }
 
 }  // namespace
@@ -338,7 +340,7 @@ int D3ModControlsActions()
 
 const char * D3ModControlsActionLabel(int nAction)
 {
-    return kActionInfo[nAction].szLabel;
+    return D3UiLocalize(kActionInfo[nAction].szLabel);
 }
 
 int D3ModControlsButtonCount()
@@ -404,16 +406,19 @@ void D3ModControlsDescription(int nAction, CRefString & sText)
 {
     const ButtonName * ptSwitch = NameOf(kLayoutButtons[LAYOUT_SWITCH][nAction]);
     const ButtonName * ptPs = NameOf(kLayoutButtons[LAYOUT_PLAYSTATION][nAction]);
-    char szPs[32];
+    char szPs[64];
+    const char * szSwitchName = D3UiLocalize(ptSwitch->szSwitch);
+    const char * szPsPlayStation = D3UiLocalize(ptPs->szPlayStation);
+    const char * szPsXbox = D3UiLocalize(ptPs->szXbox);
     if (strcmp(ptPs->szPlayStation, ptPs->szXbox) == 0)
     {
-        snprintf(szPs, sizeof szPs, "%s", ptPs->szXbox);
+        snprintf(szPs, sizeof szPs, "%s", szPsXbox);
     }
     else
     {
-        snprintf(szPs, sizeof szPs, "%s/%s", ptPs->szPlayStation, ptPs->szXbox);
+        snprintf(szPs, sizeof szPs, "%s/%s", szPsPlayStation, szPsXbox);
     }
-    sText.Format("Switch layout: %s. PlayStation/Xbox: %s. Taking another action's button swaps the two.", ptSwitch->szSwitch, szPs);
+    sText.Format(D3UiLocalize("Switch layout: %s. PlayStation/Xbox: %s. Taking another action's button swaps the two."), szSwitchName, szPs);
 }
 
 // A button's name in the scheme, by the game's InputButton number (0 A, 1 B, 2 X, 3 Y as

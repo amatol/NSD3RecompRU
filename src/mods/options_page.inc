@@ -25,6 +25,7 @@
 // row RESTART_ROW. A class's page has no entry in the first list: "Mods: Classes" lists it with
 // the id its entry would have.
 
+#include "localization.h"
 #include "mod_rows.h"
 #include <ctype.h>
 #include <time.h>
@@ -146,7 +147,7 @@ bool sRestartConfirming()
 // but leave those small words, numbers, acronyms and the game's {c:...} / %s markup alone.
 void sTitleCase(LPCSTR szText, CRefString & sOut)
 {
-    char szBuf[512];
+    char szBuf[1024];
     size_t n = 0;
     bool bStart = true;       // first letter of a word, after a space or punctuation
     bool bTitleStart = true;  // only the title's first word may be a small word
@@ -240,12 +241,17 @@ void sTitleCase(CRefString & sText)
     sTitleCase(sz ? sz : "", sOut);
     sText = sOut;
 }
-// In the Mods menu the pages lose the "Mods: " prefix they have in Options.
-void sPageTitle(LPCSTR szTitle, CRefString & sOut)
+// A page's title in the game's text language. The internal titles keep their English
+// "Mods: " prefix for page lookup; in the Mods menu the prefix is left out.
+const char * sLocalizedPageTitle(LPCSTR szTitle)
 {
     static const char kPrefix[] = "Mods: ";
     if (strncmp(szTitle, kPrefix, sizeof kPrefix - 1) == 0) szTitle += sizeof kPrefix - 1;
-    sTitleCase(szTitle, sOut);
+    return D3UiLocalize(szTitle);
+}
+void sPageTitle(LPCSTR szTitle, CRefString & sOut)
+{
+    sTitleCase(sLocalizedPageTitle(szTitle), sOut);
 }
 
 // "Mods: Controls": row 0 chooses the player whose layout the page shows, row 1 the layout,
@@ -276,11 +282,11 @@ void sControlsValueText(int32 nRow, int32 nIndex, CRefString & sText)
     static const char * const kLayouts[] = {"Switch", "PlayStation/Xbox", "Custom"};
     if (nRow == CONTROLS_PLAYER)
     {
-        sText.Format("Player %d", nIndex + 1);
+        sText.Format(D3UiLocalize("Player %d"), nIndex + 1);
     }
     else if (nRow == CONTROLS_LAYOUT)
     {
-        sText = kLayouts[nIndex < 0 || nIndex > 2 ? 2 : nIndex];
+        sText = D3UiLocalize(kLayouts[nIndex < 0 || nIndex > 2 ? 2 : nIndex]);
     }
     else
     {
@@ -299,12 +305,12 @@ void sControlsDescription(int32 nRow, CRefString & sText)
 {
     if (nRow == CONTROLS_PLAYER)
     {
-        sText = "Each controller has its own layout; player 1's is also the touch controls'. Menu buttons don't move.";
+        sText = D3UiLocalize("Each controller has its own layout; player 1's is also the touch controls'. Menu buttons don't move.");
     }
     else if (nRow == CONTROLS_LAYOUT)
     {
-        sText = "Switch: potion R, lock L. PlayStation/Xbox: potion L1, lock L2, skills R1, R2. "
-                "Pictures: Button Prompts below.";
+        sText = D3UiLocalize("Switch: potion R, lock L. PlayStation/Xbox: potion L1, lock L2, skills R1, R2. "
+                "Pictures: Button Prompts below.");
     }
     else
     {
@@ -353,11 +359,11 @@ void sKeysPadName(int32 nPad, CRefString & sText)
     }
     else if (szName)
     {
-        sText.Format("%s button", szName);
+        sText.Format(D3UiLocalize("%s button"), szName);
     }
     else
     {
-        sText = nPad >= 0 && nPad < 16 && kOther[nPad] ? kOther[nPad] : "?";
+        sText = nPad >= 0 && nPad < 16 && kOther[nPad] ? D3UiLocalize(kOther[nPad]) : "?";
     }
 }
 
@@ -375,37 +381,37 @@ void sKeysLabel(int32 nRow, CRefString & sText)
                                             "Right stick up", "Right stick down", "Right stick left", "Right stick right"};
     if (nRow == KEYS_PC_ON)
     {
-        sText = "PC-style controls and HUD";
+        sText = D3UiLocalize("PC-style controls and HUD");
         return;
     }
     if (nRow == KEYS_MOUSE_ON)
     {
-        sText = "Use the mouse";
+        sText = D3UiLocalize("Use the mouse");
         return;
     }
     if (nRow >= KEYS_MOUSE && nRow < KEYS_MOUSE + KEYS_MOUSE_BUTTONS)
     {
-        sText = sgarKeysMouseLabel[nRow - KEYS_MOUSE];
+        sText = D3UiLocalize(sgarKeysMouseLabel[nRow - KEYS_MOUSE]);
         return;
     }
     if (nRow == KEYS_HIDE_CURSOR)
     {
-        sText = "Hide mouse pointer";
+        sText = D3UiLocalize("Hide mouse pointer");
         return;
     }
     if (nRow == KEYS_RESET)
     {
-        sText = "Reset keys and mouse";
+        sText = D3UiLocalize("Reset keys and mouse");
         return;
     }
     CRefString sName;
     if (sgarKeysPad[nRow] == -2)
     {
-        sName = nRow == KEYS_KEYS - 2 ? "Move camera closer" : "Move camera further";
+        sName = nRow == KEYS_KEYS - 2 ? D3UiLocalize("Move camera closer") : D3UiLocalize("Move camera further");
     }
     else if (sgarKeysPad[nRow] < 0)
     {
-        sName = kSticks[nRow];
+        sName = D3UiLocalize(kSticks[nRow]);
     }
     else
     {
@@ -414,7 +420,7 @@ void sKeysLabel(int32 nRow, CRefString & sText)
     char szKeys[96];
     if (d3_keys_choosing() == nRow)
     {
-        sText.Format("%s: press a key", sName.str());
+        sText.Format(D3UiLocalize("%s: press a key"), sName.str());
     }
     else if (d3_keys_text(nRow, szKeys, sizeof szKeys) > 0)
     {
@@ -422,7 +428,7 @@ void sKeysLabel(int32 nRow, CRefString & sText)
     }
     else
     {
-        sText.Format("%s: no key", sName.str());
+        sText.Format(D3UiLocalize("%s: no key"), sName.str());
     }
 }
 
@@ -436,22 +442,22 @@ void sKeysMouseValueText(int32 nChoice, CRefString & sText)
     const int32 nPad = D3ModMouseChoicePad(nChoice);
     if (nPad == -2)
     {
-        sText = "Walk to the pointer";
+        sText = D3UiLocalize("Walk to the pointer");
         return;
     }
     if (nPad == -3)
     {
-        sText = "Walk or attack (PC)";
+        sText = D3UiLocalize("Walk or attack (PC)");
         return;
     }
     if (nPad == -4)
     {
-        sText = "Skill 6 (PC right button)";
+        sText = D3UiLocalize("Skill 6 (PC right button)");
         return;
     }
     if (nPad < 0)
     {
-        sText = "Nothing";
+        sText = D3UiLocalize("Nothing");
         return;
     }
     sKeysPadName(nPad, sText);
@@ -461,43 +467,43 @@ void sKeysDescription(int32 nRow, CRefString & sText)
 {
     if (nRow == KEYS_PC_ON)
     {
-        sText = "Plays as on PC: 1-4 skills, Q potion, T portal, I inventory, Tab map, Esc menu. Left click walks, attacks or uses; right click is Skill 6. The skill bar shows the keys.";
+        sText = D3UiLocalize("Plays as on PC: 1-4 skills, Q potion, T portal, I inventory, Tab map, Esc menu. Left click walks, attacks or uses; right click is Skill 6. The skill bar shows the keys.");
         return;
     }
     if (nRow == KEYS_MOUSE_ON)
     {
-        sText = "The pointer picks menu entries, and the mouse's buttons play in a game as set below. The same as Mouse on Mods: Gameplay.";
+        sText = D3UiLocalize("The pointer picks menu entries, and the mouse's buttons play in a game as set below. The same as Mouse on Mods: Gameplay.");
         return;
     }
     if (nRow >= KEYS_MOUSE && nRow < KEYS_MOUSE + KEYS_MOUSE_BUTTONS)
     {
-        const char * szOff = d3_mod_on("mouse") || d3_mod_on("pc_controls") ? "" : "Turn on Use the mouse first. ";
+        const char * szOff = d3_mod_on("mouse") || d3_mod_on("pc_controls") ? "" : D3UiLocalize("Turn on Use the mouse first. ");
         if (nRow == KEYS_MOUSE)
         {
-            sText.Format("%sWhat holding it does in a game: walk, nothing, or a controller button. A click on a menu still clicks it.", szOff);
+            sText.Format(D3UiLocalize("%sWhat holding it does in a game: walk, nothing, or a controller button. A click on a menu still clicks it."), szOff);
         }
         else
         {
-            sText.Format("%sWhat holding it does in a game: walk to the pointer, nothing, or a controller button.", szOff);
+            sText.Format(D3UiLocalize("%sWhat holding it does in a game: walk to the pointer, nothing, or a controller button."), szOff);
         }
         return;
     }
     if (nRow == KEYS_HIDE_CURSOR)
     {
-        sText = "Hides the mouse pointer while you play with a controller. It comes back as soon as the mouse moves or clicks. On by default.";
+        sText = D3UiLocalize("Hides the mouse pointer while you play with a controller. It comes back as soon as the mouse moves or clicks. On by default.");
         return;
     }
     if (nRow == KEYS_RESET)
     {
-        sText = sgtKeysReset ? "Press again to put every key and mouse button back as it started."
-                             : "Puts every key and mouse button back as it started: W A S D move, Space or Return accepts, Escape goes back.";
+        sText = sgtKeysReset ? D3UiLocalize("Press again to put every key and mouse button back as it started.")
+                             : D3UiLocalize("Puts every key and mouse button back as it started: W A S D move, Space or Return accepts, Escape goes back.");
         return;
     }
     if (d3_keys_choosing() == nRow)
     {
         CRefString sBack;
         sKeysPadName(1, sBack);
-        sText.Format("Press the key for it now. Escape cancels (on the %s row it is chosen); F1 to F12 stay hotkeys.", sBack.str());
+        sText.Format(D3UiLocalize("Press the key for it now. Escape cancels (on the %s row it is chosen); F1 to F12 stay hotkeys."), sBack.str());
         return;
     }
     static const char * const kSticks[8] = {
@@ -505,29 +511,29 @@ void sKeysDescription(int32 nRow, CRefString & sText)
         "Walks the hero, as the left stick does.", "Walks the hero, as the left stick does.",
         "Pushes the right stick: the hero rolls that way.", "Pushes the right stick: the hero rolls that way.",
         "Pushes the right stick: the hero rolls that way.", "Pushes the right stick: the hero rolls that way."};
-    const char * szTail = "Press accept here, then the new key. If another row has that key, the two swap.";
+    const char * szTail = D3UiLocalize("Press accept here, then the new key. If another row has that key, the two swap.");
     const int32 nPad = sgarKeysPad[nRow];
     if (nPad == -2)
     {
-        sText.Format("Held while playing, moves the camera %s the hero. The mouse wheel zooms too. %s",
-                     nRow == KEYS_KEYS - 2 ? "closer to" : "further from", szTail);
+        sText.Format(D3UiLocalize("Held while playing, moves the camera %s the hero. The mouse wheel zooms too. %s"),
+                     nRow == KEYS_KEYS - 2 ? D3UiLocalize("closer to") : D3UiLocalize("further from"), szTail);
         return;
     }
     if (nPad < 0)
     {
-        sText.Format("%s %s", kSticks[nRow], szTail);
+        sText.Format("%s %s", D3UiLocalize(kSticks[nRow]), szTail);
         return;
     }
     CRefString sDoes;
     sKeysPadDoes(nPad, sDoes);
-    const char * szMenus = nPad == 0 ? " It also accepts in menus." : nPad == 1 ? " It also goes back in menus." : "";
+    const char * szMenus = nPad == 0 ? D3UiLocalize(" It also accepts in menus.") : nPad == 1 ? D3UiLocalize(" It also goes back in menus.") : "";
     if (sDoes.Length())
     {
-        sText.Format("In a game: %s.%s %s", sDoes.str(), szMenus, szTail);
+        sText.Format(D3UiLocalize("In a game: %s.%s %s"), sDoes.str(), szMenus, szTail);
     }
     else
     {
-        sText.Format("Presses the controller's button.%s %s", szMenus, szTail);
+        sText.Format(D3UiLocalize("Presses the controller's button.%s %s"), szMenus, szTail);
     }
 }
 
@@ -660,7 +666,8 @@ bool sAnyWaiting()
 
 void sLabel(const D3ModRow & tRow, const char * szLabel, CRefString & sText)
 {
-    sText.Format("%s%s", szLabel, sWaiting(tRow) ? " *" : "");
+    const char * szText = D3UiLocalize(szLabel);
+    sText.Format("%s%s", szText, sWaiting(tRow) ? " *" : "");
     // Mods: Auto-cast skills: "Skill 2" also shows the button that skill is on, in the
     // player's prompts (issue #313).
     int nSkill = 0;
@@ -669,7 +676,7 @@ void sLabel(const D3ModRow & tRow, const char * szLabel, CRefString & sText)
     if (sscanf(tRow.szName, "autocast_%d", &nSkill) == 1 &&
         (szButton = D3ModControlsSkillButton(0, nSkill, &szIcon)) != NULL)
     {
-        sText.Format("%s  {icon:%s,1.60} %s%s", szLabel, szIcon, szButton, sWaiting(tRow) ? " *" : "");
+        sText.Format("%s  {icon:%s,1.60} %s%s", szText, szIcon, szButton, sWaiting(tRow) ? " *" : "");
     }
     sTitleCase(sText);
 }
@@ -678,24 +685,21 @@ void sLabel(const D3ModRow & tRow, const char * szLabel, CRefString & sText)
 // when it takes effect.
 void sDescription(const D3ModRow & tRow, const char * szHelp, CRefString & sText)
 {
-    char szText[512] = "";
-    const char * szSpace = szHelp && *szHelp ? " " : "";
-    if (!szHelp)
-    {
-        szHelp = "";
-    }
+    char szText[2048] = "";
+    szHelp = D3UiLocalize(szHelp ? szHelp : "");
+    const char * szSpace = *szHelp ? " " : "";
     if (sConfirming(tRow))
     {
-        snprintf(szText, sizeof szText, "Press again to turn it off. Heroes holding its items will not load without it.");
+        snprintf(szText, sizeof szText, D3UiLocalize("Press again to turn it off. Heroes holding its items will not load without it."));
     }
     else if (tRow.bSaved)
     {
-        snprintf(szText, sizeof szText, "%s%sSaved with heroes. %s", szHelp, szSpace,
-                 sWaiting(tRow) ? "* Restart to apply." : "Needs a restart.");
+        snprintf(szText, sizeof szText, D3UiLocalize("%s%sSaved with heroes. %s"), szHelp, szSpace,
+                 sWaiting(tRow) ? D3UiLocalize("* Restart to apply.") : D3UiLocalize("Needs a restart."));
     }
     else if (tRow.bRestart)
     {
-        snprintf(szText, sizeof szText, "%s%s%s", szHelp, szSpace, sWaiting(tRow) ? "* Restart to apply." : "Needs a restart.");
+        snprintf(szText, sizeof szText, "%s%s%s", szHelp, szSpace, sWaiting(tRow) ? D3UiLocalize("* Restart to apply.") : D3UiLocalize("Needs a restart."));
     }
     else
     {
@@ -708,11 +712,11 @@ void sDescription(const D3ModRow & tRow, const char * szHelp, CRefString & sText
         const size_t n = strlen(szText);
         if (nDaysLeft > 0)
         {
-            snprintf(szText + n, sizeof szText - n, " Season %d ends in %d day%s.", nSeason, nDaysLeft, nDaysLeft == 1 ? "" : "s");
+            snprintf(szText + n, sizeof szText - n, D3UiLocalize(" Season %d ends in %d day%s."), nSeason, nDaysLeft, nDaysLeft == 1 ? "" : "s");
         }
         else
         {
-            snprintf(szText + n, sizeof szText - n, " Season %d ends at the next start.", nSeason);
+            snprintf(szText + n, sizeof szText - n, D3UiLocalize(" Season %d ends at the next start."), nSeason);
         }
     }
     if (strcmp(tRow.szName, "render_size") == 0 && d3_present_size)
@@ -722,7 +726,7 @@ void sDescription(const D3ModRow & tRow, const char * szHelp, CRefString & sText
         if (nWidth > 0 && nHeight > 0)
         {
             const size_t n = strlen(szText);
-            snprintf(szText + n, sizeof szText - n, " Now %dx%d.", nWidth, nHeight);
+            snprintf(szText + n, sizeof szText - n, D3UiLocalize(" Now %dx%d."), nWidth, nHeight);
         }
     }
     sText = szText;
@@ -741,7 +745,7 @@ void sFillList(int32 nPage)
         {
             Selection tSelection;
             tSelection.Initialize(SELECTOR, "", "", (OptionID)(MOD_ROW + nPage * 100 + i));
-            tSelection.m_sDisplayText = i == CONTROLS_PLAYER ? "Player" : i == CONTROLS_LAYOUT ? "Layout" : D3ModControlsActionLabel(i - CONTROLS_ACTION);
+            tSelection.m_sDisplayText = i == CONTROLS_PLAYER ? D3UiLocalize("Player") : i == CONTROLS_LAYOUT ? D3UiLocalize("Layout") : D3ModControlsActionLabel(i - CONTROLS_ACTION);
             sTitleCase(tSelection.m_sDisplayText);
             tList.push_back(tSelection);
         }
@@ -758,7 +762,7 @@ void sFillList(int32 nPage)
         }
         Selection tBackground;
         tBackground.Initialize(CHECKBOX, "", "", (OptionID)(MOD_ROW + nPage * 100 + CONTROLS_BACKGROUND));
-        tBackground.m_sDisplayText = "Background controller input";
+        tBackground.m_sDisplayText = D3UiLocalize("Background controller input");
         sTitleCase(tBackground.m_sDisplayText);
         tBackground.m_bChecked = d3_mod_on("background_input") != 0;
         tList.push_back(tBackground);
@@ -891,9 +895,9 @@ void sAddRestart(SelectionArray & tList, int32 nPage)
     tRestart.Initialize(TEXT, "", "", (OptionID)(MOD_ROW + nPage * 100 + RESTART_ROW));
 #if defined(D3_IOS) || defined(__ANDROID__)
     // An app cannot start itself again (src/host/restart.cpp): it saves and closes.
-    tRestart.m_sDisplayText = "Save and close";
+    tRestart.m_sDisplayText = D3UiLocalize("Save and close");
 #else
-    tRestart.m_sDisplayText = "Restart now";
+    tRestart.m_sDisplayText = D3UiLocalize("Restart now");
 #endif
     sTitleCase(tRestart.m_sDisplayText);
     tList.push_back(tRestart);
@@ -1154,7 +1158,7 @@ void D3ModOptionsValueText(OptionID eID, int32 nIndex, CRefString & sText)
     {
         if (sSetValue(tRow.szArg, nIndex, szValue, szLabel, sizeof szValue))
         {
-            sText = szLabel;
+            sText = D3UiLocalizeValue(tRow.szName, szLabel);
         }
         else if (sExtraValue(tRow, szValue, sizeof szValue))
         {
@@ -1389,8 +1393,8 @@ CRefString D3ModOptionsTooltip(const Selection & tSelection)
     }
     if (tSelection.m_eOptionID == (OptionID)(MOD_ROW + PAGE_CONTROLS * 100 + CONTROLS_BACKGROUND))
     {
-        return CRefString("Controllers keep working while another window is in front. "
-                          "The keyboard and mouse still need the game's window.");
+        return CRefString(D3UiLocalize("Controllers keep working while another window is in front. "
+                          "The keyboard and mouse still need the game's window."));
     }
     D3ModRow tRow;
     const char * szHelp = NULL;
@@ -1404,13 +1408,13 @@ CRefString D3ModOptionsTooltip(const Selection & tSelection)
     {
         CRefString sText;
 #if defined(D3_IOS) || defined(__ANDROID__)
-        sText = sRestartConfirming() ? "Press again to save and close the game."
-              : sAnyWaiting()        ? "Saves and closes the game. Open it again and the changes marked * take effect."
-                                     : "Saves and closes the game. No change is waiting for it.";
+        sText = sRestartConfirming() ? D3UiLocalize("Press again to save and close the game.")
+              : sAnyWaiting()        ? D3UiLocalize("Saves and closes the game. Open it again and the changes marked * take effect.")
+                                     : D3UiLocalize("Saves and closes the game. No change is waiting for it.");
 #else
-        sText = sRestartConfirming() ? "Press again to save and restart."
-              : sAnyWaiting()        ? "Saves and starts the game again, so the changes marked * take effect."
-                                     : "Saves and starts the game again. No change is waiting for it.";
+        sText = sRestartConfirming() ? D3UiLocalize("Press again to save and restart.")
+              : sAnyWaiting()        ? D3UiLocalize("Saves and starts the game again, so the changes marked * take effect.")
+                                     : D3UiLocalize("Saves and starts the game again. No change is waiting for it.");
 #endif
         return sText;
     }
@@ -1420,34 +1424,34 @@ CRefString D3ModOptionsTooltip(const Selection & tSelection)
         const ModPage & tPage = sgarModPages[(int32)tSelection.m_eOptionID - MOD_TAB];
         if (tPage.nParent >= 0)
         {
-            if ((int32)tSelection.m_eOptionID == MOD_TAB + PAGE_ITEM_FILTER) sText = "Choose which item labels are shown.";
-            else if ((int32)tSelection.m_eOptionID == MOD_TAB + PAGE_ITEM_LABELS) sText = "Show item names on the ground instead of icons.";
-            else if ((int32)tSelection.m_eOptionID == MOD_TAB + PAGE_MAP_OVERLAY) sText = "A see-through map that stays on screen while you play.";
-            else if ((int32)tSelection.m_eOptionID == MOD_TAB + PAGE_NEPHALEM_MAPS) sText = "Choose which maps Nephalem Rifts can use.";
-            else if ((int32)tSelection.m_eOptionID == MOD_TAB + PAGE_GREATER_MAPS) sText = "Choose which maps Greater Rifts can use, including the five the game leaves out.";
-            else if (tPage.nParent == PAGE_HUD || tPage.nParent == PAGE_ITEM_LABELS) sText.Format("%s settings.", tPage.szTitle);
-            else sText.Format("The %s's own mods.", tPage.szTitle);
+            if ((int32)tSelection.m_eOptionID == MOD_TAB + PAGE_ITEM_FILTER) sText = D3UiLocalize("Choose which item labels are shown.");
+            else if ((int32)tSelection.m_eOptionID == MOD_TAB + PAGE_ITEM_LABELS) sText = D3UiLocalize("Show item names on the ground instead of icons.");
+            else if ((int32)tSelection.m_eOptionID == MOD_TAB + PAGE_MAP_OVERLAY) sText = D3UiLocalize("A see-through map that stays on screen while you play.");
+            else if ((int32)tSelection.m_eOptionID == MOD_TAB + PAGE_NEPHALEM_MAPS) sText = D3UiLocalize("Choose which maps Nephalem Rifts can use.");
+            else if ((int32)tSelection.m_eOptionID == MOD_TAB + PAGE_GREATER_MAPS) sText = D3UiLocalize("Choose which maps Greater Rifts can use, including the five the game leaves out.");
+            else if (tPage.nParent == PAGE_HUD || tPage.nParent == PAGE_ITEM_LABELS) sText.Format(D3UiLocalize("%s settings."), sLocalizedPageTitle(tPage.szTitle));
+            else sText.Format(D3UiLocalize("The %s's own mods."), sLocalizedPageTitle(tPage.szTitle));
             return sText;
         }
         const bool bLooks = (int32)tSelection.m_eOptionID == MOD_TAB + PAGE_LOOKS;
         const bool bHud = (int32)tSelection.m_eOptionID == MOD_TAB + PAGE_HUD;
         if ((int32)tSelection.m_eOptionID == MOD_TAB + PAGE_LOOT && !d3_mods_reverted())
         {
-            sText = "What walking over loot does by rarity: leave it, pick it up or salvage it. Wishlist items are always kept.";
+            sText = D3UiLocalize("What walking over loot does by rarity: leave it, pick it up or salvage it. Wishlist items are always kept.");
             return sText;
         }
         if ((int32)tSelection.m_eOptionID == MOD_TAB + PAGE_AUTOCAST && !d3_mods_reverted())
         {
-            sText = "Skills that cast by themselves when ready or when their buff is ending, like the PC's num-lock trick.";
+            sText = D3UiLocalize("Skills that cast by themselves when ready or when their buff is ending, like the PC's num-lock trick.");
             return sText;
         }
-        sText = d3_mods_reverted() == 1 ? "The game didn't start with your last changes, so they were undone. They're kept in mods-failed.txt."
-              : d3_mods_reverted() == 2 ? "The game didn't start with your settings, so the defaults are used. Yours are in mods-failed.txt."
-              : bHud                    ? "Buff timers, status line, button prompts, fonts and inventory rows."
-              : !bLooks                 ? "The mods' settings, kept in mods.txt in your save folder."
+        sText = d3_mods_reverted() == 1 ? D3UiLocalize("The game didn't start with your last changes, so they were undone. They're kept in mods-failed.txt.")
+              : d3_mods_reverted() == 2 ? D3UiLocalize("The game didn't start with your settings, so the defaults are used. Yours are in mods-failed.txt.")
+              : bHud                    ? D3UiLocalize("Buff timers, status line, button prompts, fonts and inventory rows.")
+              : !bLooks                 ? D3UiLocalize("The mods' settings, kept in mods.txt in your save folder.")
               : d3_renderer_filters && d3_renderer_filters()
-                  ? "Colour looks and effects over the 3D picture, changed while you play. The HUD, menus and text are left alone."
-                  : "The Darkening of Tristram look. The other looks and effects need the Metal or Vulkan renderer.";
+                  ? D3UiLocalize("Colour looks and effects over the 3D picture, changed while you play. The HUD, menus and text are left alone.")
+                  : D3UiLocalize("The Darkening of Tristram look. The other looks and effects need the Metal or Vulkan renderer.");
         return sText;
     }
     return StringListFetch(tSelection.m_sToolTip);
@@ -1496,7 +1500,7 @@ static void sSetModsTitle(bool bMods)
         s_sOriginalTitle = sCurrent;
         s_bSavedTitle = true;
     }
-    tText.SetText(bMods ? "Mods" : s_sOriginalTitle, FALSE);
+    tText.SetText(bMods ? D3UiLocalize("Mods") : s_sOriginalTitle, FALSE);
 }
 
 // The Mods entries on the main and pause menus open the game's Options screen, then this
@@ -1816,7 +1820,7 @@ void sBridgeBuild(int32 nPage, std::vector<Row> & arRows)
     if (nPage == D3GameOptions::GAMEPLAY)
     {
         Row t;
-        t.label = "Text and voice language: Options > Gameplay on the title screen (choosing one reloads the menus).";
+        t.label = D3UiLocalize("Text and voice language: Options > Gameplay on the title screen (choosing one reloads the menus).");
         arRows.push_back(t);
     }
     if (nPage == D3GameOptions::CONTROLLER)
@@ -1842,10 +1846,10 @@ void sBridgeBuild(int32 nPage, std::vector<Row> & arRows)
         }
         CRefString sHelp;
         sControlsDescription(CONTROLS_PLAYER, sHelp);
-        sBridgeChoice(arRows, CONTROLS_PLAYER, "Player", sPlain(sHelp), sgnBridgePlayer, arPlayers);
+        sBridgeChoice(arRows, CONTROLS_PLAYER, D3UiLocalize("Player"), sPlain(sHelp), sgnBridgePlayer, arPlayers);
         sControlsDescription(CONTROLS_LAYOUT, sHelp);
-        sBridgeChoice(arRows, CONTROLS_LAYOUT, "Layout", sPlain(sHelp), D3ModControlsLayout(sgnBridgePlayer), arLayouts);
-        arRows.push_back(sHeading("Buttons"));
+        sBridgeChoice(arRows, CONTROLS_LAYOUT, D3UiLocalize("Layout"), sPlain(sHelp), D3ModControlsLayout(sgnBridgePlayer), arLayouts);
+        arRows.push_back(sHeading(D3UiLocalize("Buttons")));
         for (int32 i = 0; i < D3ModControlsActions(); i++)
         {
             sControlsDescription(CONTROLS_ACTION + i, sHelp);
@@ -1855,7 +1859,7 @@ void sBridgeBuild(int32 nPage, std::vector<Row> & arRows)
     }
     if (nPage == D3GameOptions::KEYS)
     {
-        arRows.push_back(sHeading("Keys"));
+        arRows.push_back(sHeading(D3UiLocalize("Keys")));
         for (int32 i = KEYS_KEY; i < KEYS_KEYS; i++)
         {
             CRefString sLabel, sHelp;
@@ -1876,7 +1880,7 @@ void sBridgeBuild(int32 nPage, std::vector<Row> & arRows)
             t.help = sPlain(sHelp);
             arRows.push_back(t);
         }
-        arRows.push_back(sHeading("Mouse buttons"));
+        arRows.push_back(sHeading(D3UiLocalize("Mouse buttons")));
         std::vector<std::string> arChoices;
         for (int32 i = 0; i < sKeysMouseCount(); i++)
         {
@@ -1894,9 +1898,9 @@ void sBridgeBuild(int32 nPage, std::vector<Row> & arRows)
         Row t;
         t.kind = Row::BUTTON;
         t.id = KEYS_RESET;
-        t.label = "Keys and mouse";
-        t.text = "Reset";
-        t.help = "Puts every key and mouse button back as it started: W A S D move, Space or Return accepts, Escape goes back.";
+        t.label = D3UiLocalize("Keys and mouse");
+        t.text = D3UiLocalize("Reset");
+        t.help = D3UiLocalize("Puts every key and mouse button back as it started: W A S D move, Space or Return accepts, Escape goes back.");
         t.confirm = true;
         arRows.push_back(t);
     }

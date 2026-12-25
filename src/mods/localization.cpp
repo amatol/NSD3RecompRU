@@ -1,0 +1,163 @@
+// Runtime language selection for the mods' menus (src/mods/localization.h).
+#include "localization.h"
+
+#include <ctype.h>
+#include <stddef.h>
+#include <string.h>
+
+// The game's text language (src/mods/language_packs.cpp). Weak so test programs that link
+// this file without the game still build, and fall back to English.
+const char * D3TextLanguage() __attribute__((weak));
+
+namespace {
+
+struct UiPair
+{
+    const char * szEnglish;
+    const char * szLocalized;
+};
+
+struct UiValuePair
+{
+    const char * szSetting;
+    const char * szLabel;
+    const char * szLocalized;
+};
+
+struct UiLanguage
+{
+    const char * szPrefix;  // first letters of the game's locale code ("ru" for ruRU)
+    const UiPair * pPairs;
+    size_t nPairs;
+    const UiValuePair * pValues;
+    size_t nValues;
+};
+
+#define D3UI(English, Localized) {English, Localized}
+static const UiPair sgarRussian[] = {
+#include "localization_ru.inc"
+};
+#undef D3UI
+
+// Setting-specific value labels whose shared English word translates differently.
+static const UiValuePair sgarRussianValues[] = {
+    {"map_overlay_zoom", "Close", "Близко"},
+};
+
+const UiLanguage sgarLanguages[] = {
+    {"ru", sgarRussian, sizeof(sgarRussian) / sizeof(sgarRussian[0]),
+     sgarRussianValues, sizeof(sgarRussianValues) / sizeof(sgarRussianValues[0])},
+};
+
+bool sMatchesLanguage(const char * szCode, const char * szPrefix)
+{
+    if (!szCode || !szPrefix)
+    {
+        return false;
+    }
+    for (; *szPrefix; szCode++, szPrefix++)
+    {
+        if (!*szCode || tolower((unsigned char)*szCode) != tolower((unsigned char)*szPrefix))
+        {
+            return false;
+        }
+    }
+    return true;
+}
+
+const UiLanguage * sLanguage()
+{
+    const char * szCode = nullptr;
+    if (D3TextLanguage)
+    {
+        szCode = D3TextLanguage();
+    }
+    if (!szCode || !*szCode)
+    {
+        szCode = "enUS";
+    }
+    for (const UiLanguage & tLanguage : sgarLanguages)
+    {
+        if (sMatchesLanguage(szCode, tLanguage.szPrefix))
+        {
+            return &tLanguage;
+        }
+    }
+    return nullptr;
+}
+
+const char * sLookup(const UiPair * pPairs, size_t nPairs, const char * szEnglish)
+{
+    if (!pPairs || nPairs == 0)
+    {
+        return nullptr;
+    }
+    // The tables are sorted by strcmp order of their English strings.
+    size_t nLow = 0, nHigh = nPairs;
+    while (nLow < nHigh)
+    {
+        const size_t nMid = nLow + (nHigh - nLow) / 2;
+        const int nCmp = strcmp(pPairs[nMid].szEnglish, szEnglish);
+        if (nCmp == 0)
+        {
+            return pPairs[nMid].szLocalized;
+        }
+        if (nCmp < 0)
+        {
+            nLow = nMid + 1;
+        }
+        else
+        {
+            nHigh = nMid;
+        }
+    }
+    return nullptr;
+}
+
+}  // namespace
+
+extern "C" const char * D3UiLanguageCode(void)
+{
+    const char * szCode = nullptr;
+    if (D3TextLanguage)
+    {
+        szCode = D3TextLanguage();
+    }
+    return szCode && *szCode ? szCode : "enUS";
+}
+
+extern "C" const char * D3UiLocalize(const char * szEnglish)
+{
+    if (!szEnglish || !*szEnglish)
+    {
+        return szEnglish ? szEnglish : "";
+    }
+    const UiLanguage * pLanguage = sLanguage();
+    if (!pLanguage)
+    {
+        return szEnglish;
+    }
+    const char * szLocalized = sLookup(pLanguage->pPairs, pLanguage->nPairs, szEnglish);
+    return szLocalized ? szLocalized : szEnglish;
+}
+
+extern "C" const char * D3UiLocalizeValue(const char * szSetting, const char * szLabel)
+{
+    if (!szLabel || !*szLabel)
+    {
+        return szLabel ? szLabel : "";
+    }
+    const UiLanguage * pLanguage = sLanguage();
+    if (pLanguage && szSetting && *szSetting)
+    {
+        for (size_t i = 0; i < pLanguage->nValues; i++)
+        {
+            const UiValuePair & tValue = pLanguage->pValues[i];
+            if (strcmp(tValue.szSetting, szSetting) == 0 && strcmp(tValue.szLabel, szLabel) == 0)
+            {
+                return tValue.szLocalized;
+            }
+        }
+    }
+    return D3UiLocalize(szLabel);
+}
