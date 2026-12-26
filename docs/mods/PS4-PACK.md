@@ -32,12 +32,46 @@ pack wrote. It lists its files in `ps4pack.txt` in that folder and never touches
 others (the 1.0 arenas', say). Taking one part of a film without the other needs
 `ffmpeg`; nothing else does. Nothing from either game goes into this repository.
 
-The mods page has it under Display as "PS4 pack": tick the parts, give the PS4 folder
-(or put your copy in `game/ps4`) and build. The same as CMake options:
+## In a release (`NSD3Recomp.exe`, `NSD3Recomp.sh`)
+
+This is for a game set up from a **Switch copy**; one set up from a PS4 copy already has the
+PS4's textures and fonts. You need both copies, about 11 GB free, and nothing typed:
+
+- **Windows**: start `NSD3Recomp.exe --setup`, and with **A Switch copy** chosen, put your PS4 game
+  folder (or `.zar`) in the second box, then press **Set up**. Empty the box and set up again to
+  take the pack out.
+- **Linux and macOS**: a first `./NSD3Recomp.sh --setup` asks for it after your Switch copy. For a
+  game that is already set up, or on any system from a terminal:
+
+  ```sh
+  ./NSD3Recomp.sh --prepare --game="/path/to/Diablo III 2.7.7" --ps4-pack=/path/to/CUSA00242
+  ```
+
+  `--ps4-pack=` with nothing after it takes the pack out; without the option, a pack stays as it is.
+
+The PS4 copy's 2.7.7 update must be in the game folder or beside it (`CUSA00242-patch`). Setup puts
+all four parts in `recompdata/pack`; a game that is already built isn't built again. Not
+in RecompLauncher yet.
+
+**To check that it is used**, look for **PS4 pack: In use** in the game's Options > Video, whose
+description lists what the pack has. `recompdata/logs/d3.log` says `loose: PS4 pack in use:` too.
+Start the game with the environment variable `D3_LOOSE_LOG=1` and the log lists each file taken from
+the pack. The pack stays in its own folder, so the size of the build doesn't change.
+
+A pack made by hand works as well: give `ps4pack.py` `--out recompdata/pack` (a release doesn't read
+`save/2.7.7/loose`), or move the files you have into that folder. Setup doesn't remove one it
+didn't make.
+
+## In a build of your own
+
+`mods.py`'s page is [deprecated](SETTINGS.md) but still has this under Display as "PS4 pack": tick
+the parts, give the PS4 folder (or put your copy in `game/ps4`) and build. The same as CMake options:
 `-DD3_PS4_PACK=Textures,Video,Sound,Fonts` (any of the four) and `-DD3_PS4_DIR=/path/to/PS4`.
 The build then runs the tool into its save folder's `loose/` whenever the choice changes,
 turns the Loose Files mod on, and removes the pack when `D3_PS4_PACK` is set back to empty.
 The tool needs Python's numpy (`python3 -m pip install -r requirements.txt`).
+
+## What is in it
 
 What the PS4 data holds, and what the pack leaves out:
 
@@ -54,8 +88,8 @@ What the PS4 data holds, and what the pack leaves out:
   are for 720 and 900 lines, so the render-size mod (`D3_MOD_RENDER_SIZE`) makes the game
   use the 900-line set at any height. The PS4's are for 1080 and 2160 lines. The pack keeps
   the Switch's sets and adds the PS4's (their atlases untiled as the textures are, their
-  point sizes merged in size order), and with the Fonts part chosen the build lets the game
-  pick the set for its height. The fonts' localized copies share one SNO number, so the
+  point sizes merged in size order), and in the pack's languages the game picks the set
+  for its height. The fonts' localized copies share one SNO number, so the
   pack writes one per language as `Font/<locale>/<sno>.fnt`, which the Loose Files mod
   takes before `Font/<sno>.fnt`; other languages keep the Switch's fonts. The PS4's sets
   lack the Polish, Cyrillic and Japanese characters the Switch's base fonts carry, so a

@@ -88,6 +88,9 @@ RecompLauncher.
    update. Leave it empty if the update sits beside the game as `CUSA00242-patch` or
    `CUSA00242-patch.zar` (`CUSA00433-patch`) or is already copied into the game. A `.zar` is
    read in place, never unpacked: keep it where it is after setup.
+   For a Switch copy, that box is optional: if you also have a PS4 copy, pick it there and your
+   Switch game uses its [larger textures, 1080p cutscenes and sharper text](mods/PS4-PACK.md)
+   (about 11 GB free needed).
 
 Each folder is checked as soon as you pick it: the box under the folders says **Your copy looks
 right** or what is wrong and how to fix it (the update isn't the 2.7.7 one, the folder is the

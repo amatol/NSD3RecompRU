@@ -44,7 +44,7 @@ jobs:
           for test in \
               test_blocked_tools test_crash_report test_desktop_host test_desktop_manifest \
               test_desktop_pack test_desktop_siegebreaker test_games_layout test_leftover_files test_lp64_launcher test_make_pack_archive \
-              test_nup test_ordinary_save test_ps4_folders test_ps4_zar test_retry_mac_jobs test_run_dedicated_probe test_save_upgrade \
+              test_nup test_ordinary_save test_ps4_folders test_ps4_pack test_ps4_zar test_retry_mac_jobs test_run_dedicated_probe test_save_upgrade \
               test_shared_stash test_stage_desktop_metadata test_steam_shortcut; do
             echo "::group::$test"
             python3 -B -m unittest -v "$test" || { echo "::error::$test failed"; status=1; }

@@ -181,6 +181,8 @@ decodes PS4 sound directly.
 test build on every push to `dev`), and `tools/release.py` is their setup step. Each archive
 holds this repository's and the decomp's source and every tool the build needs (THIRD-PARTY.txt
 lists them and their licences), never game files or a built game.
+For a tag, the draft release appears once Windows and Linux are built, and can be published then;
+the macOS files are added to it when their build is done.
 
 ## Useful switches
 

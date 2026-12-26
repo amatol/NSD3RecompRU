@@ -10,6 +10,17 @@
 
 extern "C" unsigned long long d3_host_ram_bytes(void);  // src/host/mod_settings.cpp
 
+// Stand-ins for a build without the Loose Files mod (src/mods/loose_files.cpp has the real ones):
+// no PS4 pack. Defined, not only declared weak: the Mac linker stops on a missing weak symbol.
+extern "C" __attribute__((weak)) int d3_ps4_pack_parts(void)
+{
+    return 0;
+}
+extern "C" __attribute__((weak)) int d3_ps4_pack_fonts(void)
+{
+    return 0;
+}
+
 // The shadow map's size in texels a side (setting shadow_size, at the next start): 1024 (the
 // Switch's), 2048 or 4096. Unset, the Graphics mod's Shadows item picks 2048 (on) or 1024.
 int D3ModShadowSize()
@@ -172,7 +183,7 @@ float D3ModOptionsHeroShiftX(float flAspectRatio)
 
 // The most the textures' cache (the GPU heap, X/Client/Gfx/NX64/NX64NVNCore.cpp) may hold
 // (issue 304). The Switch's 1.18 GB filled up with the PS4's textures (the PS4's data,
-// D3_NO_SWITCH, or the PS4 pack's Textures part), and each texture that did not fit then
+// D3_NO_SWITCH, or a PS4 pack with textures), and each texture that did not fit then
 // purged the cache one texture at a time: 100 to 170 ms of the frames after a change of act. 3 GB
 // held every texture of a run from New Tristram through a rift, Act II and Act V and back to
 // Act II with no purge; the heap takes memory only as it fills, so the cost is what is cached:
@@ -186,7 +197,13 @@ float D3ModOptionsHeroShiftX(float flAspectRatio)
 size_t D3ModTextureCacheBudget()
 {
     const unsigned long long kSwitch = 0x49c00000ULL;
-#if (defined(D3_NO_SWITCH) || defined(D3_PS4_TEXTURES)) && !defined(__ANDROID__) && !defined(D3_IOS)
+#if !defined(__ANDROID__) && !defined(D3_IOS)
+#ifndef D3_NO_SWITCH
+    if (!(d3_ps4_pack_parts() & 1))
+    {
+        return static_cast<size_t>(kSwitch);
+    }
+#endif
     static unsigned long long s_ullBudget;
     if (!s_ullBudget)
     {

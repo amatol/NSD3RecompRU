@@ -213,6 +213,8 @@ static const char * const kD3ModVideoRows[][3] = {
      "Sharper shadow edges at higher sizes. 4096 uses about 300 MB more graphics memory."},
     {"Texture cache", "set* texture_cache -1=Auto|0=Fixed",
      "How many textures stay loaded. Auto keeps more on PCs with more memory, so returning to an area hitches less. Fixed keeps 3 GB."},
+    {"PS4 pack", "set ps4_pack 1=In use",
+     "Better pictures and films from your PS4 copy, added by setup."},
     {"Reflections", "item* graphics Reflections",
      "Turns on the game's reflections, which consoles leave off."},
     {"Sharpen", "item graphics Sharpen",
@@ -928,6 +930,10 @@ extern "C" __attribute__((weak)) int d3_renderer_filters(void);
 // The hideout is built in only with the Loose Files mod (src/mods/hideout.cpp).
 extern "C" __attribute__((weak)) int d3_mod_hideout_built(void);
 
+// The PS4 pack a Switch build reads (src/mods/loose_files.cpp): 1 textures, 2 cutscenes, 4 fonts.
+extern "C" __attribute__((weak)) int d3_ps4_pack_parts(void);
+extern "C" __attribute__((weak)) int d3_ps4_pack_fonts(void);   // its fonts are for the game's language
+
 static inline bool sRowShown(const char * szCommand)
 {
     const int nDrawn = d3_renderer_filters ? d3_renderer_filters() : 0;
@@ -951,6 +957,10 @@ static inline bool sRowShown(const char * szCommand)
 #else
         return true;
 #endif
+    }
+    if (strcmp(tRow.szName, "ps4_pack") == 0)
+    {
+        return d3_ps4_pack_parts && d3_ps4_pack_parts() != 0;   // says that it is read; nothing to choose
     }
     if (strncmp(tRow.szName, "hideout", 7) == 0)
     {

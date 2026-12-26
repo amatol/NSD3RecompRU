@@ -127,6 +127,7 @@ void D3ModSharedStashForParty(D3::Account::SavedDefinition & tAccount, BOOL bHar
 # empties and refills the digest's quest history (CHero::OnQuestHistoryUpdate), with nothing to keep them
 # apart. The two now take turns. No crash is known to come from this: the one first blamed on it was
 # GfxVB.cpp.patch's. It's a bug in the original.
+# The braces matter: the line is the body of an `if (ptHeroDigest)` that has none of its own (issue 590).
 @@ patch fix
 @@ find
 void PartyPlayer::Export(PartyMember & tMember, BOOL bDigests)
@@ -138,5 +139,5 @@ static Blizzard::Lock::RMutex stHeroDigestMutex; Blizzard::Lock::RMutex & HeroDi
 @@ find
             tMember.tHeroDigest = *ptHeroDigest;
 @@ replace
-            Blizzard::Lock::ScopedMutex tDigestLock(stHeroDigestMutex); tMember.tHeroDigest = *ptHeroDigest;
+            { Blizzard::Lock::ScopedMutex tDigestLock(stHeroDigestMutex); tMember.tHeroDigest = *ptHeroDigest; }
 @@ end

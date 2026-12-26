@@ -446,6 +446,10 @@ DesignerMenuGlobals::DesignerMenuGlobals()
     listDataMusicMenu.Initialize();
     for (size_t i = 0; i < sizeof(kD3ModVideoRows) / sizeof(kD3ModVideoRows[0]); i++)
     {
+        if (strncmp(kD3ModVideoRows[i][1], "set ps4_pack ", 13) == 0)
+        {
+            continue;   // says that the pack is read: nothing to choose
+        }
         MultipleTypeOption tOption;
         tOption.m_displayText = kD3ModVideoRows[i][0];
         tOption.m_command = kD3ModVideoRows[i][1];

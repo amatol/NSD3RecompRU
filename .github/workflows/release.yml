@@ -2,10 +2,11 @@
 # make_release_macos.py):
 # portable archives with both repositories' source, every build tool and NSD3Recomp.exe or
 # NSD3Recomp.sh, which builds the game from the player's PS4 copy. No game files are used or
-# shipped. Pushing a tag v* makes a draft GitHub release with both and their toolchains' source;
-# publish the draft by hand. Pushed to dev, or run by hand, it only uploads the files as the
-# run's artifacts (release: Windows, release-linux: Linux, release-macos: macOS), so a broken build shows up before a
-# release. A push that only changes docs builds nothing, and a newer push to dev cancels the
+# shipped. Pushing a tag v* makes a draft GitHub release with the Windows and Linux files and their
+# toolchains' source; publish the draft by hand. The macOS files are added when their build is done.
+# Pushed to dev, or run by hand, it only uploads the files as the run's artifacts (release: Windows,
+# release-linux: Linux, release-macos: macOS), so a broken build shows up before a release.
+# A push that only changes docs builds nothing, and a newer push to dev cancels the
 # build still running for an older one.
 name: Release
 
@@ -256,15 +257,21 @@ jobs:
           path: dist/*
           retention-days: ${{ startsWith(github.ref, 'refs/heads/') && 7 || 14 }}
 
+  # The draft waits for Windows and Linux only: GitHub often has no Mac free for a while. The
+  # macOS files join the same release when their build is done, also after it is published.
   draft:
     if: startsWith(github.ref, 'refs/tags/v')
-    needs: [windows, linux, macos]
+    needs: [windows, linux]
     runs-on: ubuntu-latest
     steps:
       - uses: actions/download-artifact@v7
         with:
+          name: release
           path: dist
-          merge-multiple: true
+      - uses: actions/download-artifact@v7
+        with:
+          name: release-linux
+          path: dist
 
       - name: Draft the GitHub release
         shell: bash
@@ -273,5 +280,21 @@ jobs:
         run: |
           gh release view "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1 \
             || gh release create "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" --draft --title "$GITHUB_REF_NAME" \
-                 --notes "Windows, Linux (Steam Deck) and macOS (Apple silicon) releases: unpack, or install with RecompLauncher, and set it up from your own PS4 copy. See README.txt, or docs/INSTALL.md."
+                 --notes "Windows, Linux (Steam Deck) and macOS (Apple silicon) releases: unpack, or install with RecompLauncher, and set it up from your own PS4 copy. See README.txt, or docs/INSTALL.md. The macOS files are added when their build is done."
           gh release upload "$GITHUB_REF_NAME" dist/* --repo "$GITHUB_REPOSITORY" --clobber
+
+  add-macos:
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: [draft, macos]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v7
+        with:
+          name: release-macos
+          path: dist
+
+      - name: Add the macOS files to the release
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release upload "$GITHUB_REF_NAME" dist/* --repo "$GITHUB_REPOSITORY" --clobber
