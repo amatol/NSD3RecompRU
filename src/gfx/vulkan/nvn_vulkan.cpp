@@ -3032,7 +3032,19 @@ struct PipelineKey {
     uint32_t topology, polygonMode;
     uint32_t samples;
     uint32_t stencilFormat;
+    // With vulkan_static_state only (zero otherwise; not kept between runs):
+    DepthDesc depth;
+    uint32_t cull, frontFace;
 };
+
+// Troubleshooting for issue 600 (flickering square blocks on an Adreno 740, driver 512.676.53).
+// Another project's Android port reports that this driver loses depth and stencil dynamic state
+// between passes. We set it for every draw, but these tell whether dynamic state, or a colour
+// mask of zero, is what the driver gets wrong here. Read once, as the device opens.
+//   vulkan_static_state 1: depth, stencil and culling are part of each pipeline, not dynamic.
+//     Pipeline libraries and the pipelines made ahead are off with it.
+//   vulkan_mask_blend 1: a draw that writes no colour also blends it away (0 * new + 1 * old).
+bool g_staticState, g_maskBlend;
 
 // A pipeline as it is kept between runs (pipelines.bin, below): the key with each shader named
 // by its hash and whether it is a PS4 one, instead of by its address.
@@ -3129,6 +3141,12 @@ Pipeline * PipelineFor(VkPrimitiveTopology topology)
     key.polygonMode = g_draw.polygon.mode == 1 && g_fillNonSolid ? 1 : 0;
     key.samples = g_pipelineSamples = PassSamples(true);
     key.stencilFormat = depth && depth->attachView && depth->hasStencil ? depth->format : VK_FORMAT_UNDEFINED;
+    if (g_staticState)
+    {
+        key.depth = g_draw.depth;
+        key.cull = static_cast<uint32_t>(g_draw.polygon.cull);
+        key.frontFace = static_cast<uint32_t>(g_draw.polygon.frontFace);
+    }
     std::string k(reinterpret_cast<const char *>(&key), sizeof(key));
     auto known = g_pipelines.find(k);
     if (known != g_pipelines.end())
@@ -3139,6 +3157,7 @@ Pipeline * PipelineFor(VkPrimitiveTopology topology)
     SavedPipeline saved = Saved(key);
     Pipeline * p = nullptr;
     bool warmed = false;
+    if (!g_staticState)     // (a saved pipeline doesn't say its depth state)
     {
         std::lock_guard<std::mutex> lock(g_warmLock);
         auto ahead = g_warm.find(Bytes(saved));
@@ -3153,7 +3172,7 @@ Pipeline * PipelineFor(VkPrimitiveTopology topology)
     if (!warmed)
     {
         p = MakePipelineFor(key, false);
-        if (p)
+        if (p && !g_staticState)
         {
             std::lock_guard<std::mutex> lock(g_warmLock);
             g_madeSince.push_back(saved);
@@ -3184,6 +3203,17 @@ const VkDynamicState kDynamicStates[] = {
     VK_DYNAMIC_STATE_CULL_MODE, VK_DYNAMIC_STATE_FRONT_FACE, VK_DYNAMIC_STATE_DEPTH_TEST_ENABLE,
     VK_DYNAMIC_STATE_DEPTH_WRITE_ENABLE, VK_DYNAMIC_STATE_DEPTH_COMPARE_OP, VK_DYNAMIC_STATE_STENCIL_TEST_ENABLE,
     VK_DYNAMIC_STATE_STENCIL_OP};
+const uint32_t kDynamicStatesAlways = 6;    // the first ones stay dynamic with g_staticState
+
+VkCullModeFlags CullMode(uint32_t cull)
+{
+    return cull == 1 ? VK_CULL_MODE_FRONT_BIT : cull == 2 ? VK_CULL_MODE_BACK_BIT : VK_CULL_MODE_NONE;
+}
+
+VkFrontFace FrontFace(uint32_t frontFace)
+{
+    return frontFace ? VK_FRONT_FACE_COUNTER_CLOCKWISE : VK_FRONT_FACE_CLOCKWISE;
+}
 
 struct PipelineParts {
     VkPipelineVertexInputStateCreateInfo vertexInput = {VK_STRUCTURE_TYPE_PIPELINE_VERTEX_INPUT_STATE_CREATE_INFO};
@@ -3223,6 +3253,28 @@ struct PipelineParts {
         blend.pAttachments = &attachment;
         dynamic.dynamicStateCount = sizeof(kDynamicStates) / sizeof(kDynamicStates[0]);
         dynamic.pDynamicStates = kDynamicStates;
+        if (g_maskBlend && !key.mask)
+        {
+            attachment.blendEnable = VK_TRUE;
+            attachment.srcColorBlendFactor = attachment.srcAlphaBlendFactor = VK_BLEND_FACTOR_ZERO;
+            attachment.dstColorBlendFactor = attachment.dstAlphaBlendFactor = VK_BLEND_FACTOR_ONE;
+            attachment.colorBlendOp = attachment.alphaBlendOp = VK_BLEND_OP_ADD;
+        }
+        if (g_staticState)
+        {
+            dynamic.dynamicStateCount = kDynamicStatesAlways;
+            const DepthDesc & d = key.depth;
+            raster.cullMode = CullMode(key.cull);
+            raster.frontFace = FrontFace(key.frontFace);
+            depthStencil.depthTestEnable = key.depthFormat && d.depthTest ? VK_TRUE : VK_FALSE;
+            depthStencil.depthWriteEnable = key.depthFormat && d.depthTest && d.depthWrite ? VK_TRUE : VK_FALSE;
+            depthStencil.depthCompareOp = Compare(d.depthFunc);
+            depthStencil.stencilTestEnable = key.stencilFormat && d.stencilTest ? VK_TRUE : VK_FALSE;
+            depthStencil.front = {StencilOp(d.frontFail), StencilOp(d.frontPass), StencilOp(d.frontDepthFail), Compare(d.frontFunc),
+                                  0xff, 0xff, 0};
+            depthStencil.back = {StencilOp(d.backFail), StencilOp(d.backPass), StencilOp(d.backDepthFail), Compare(d.backFunc),
+                                 0xff, 0xff, 0};
+        }
         colorFormat = static_cast<VkFormat>(key.colorFormat);
         rendering.colorAttachmentCount = key.colorFormat ? 1 : 0;
         rendering.pColorAttachmentFormats = &colorFormat;
@@ -3882,7 +3934,7 @@ void StartPipelineCache()
     CacheFolder();
     const char * warm = getenv("D3_VULKAN_WARM");
     std::vector<SavedPipeline> list = ReadPipelineList();
-    if (warm && strcmp(warm, "0") == 0)
+    if ((warm && strcmp(warm, "0") == 0) || g_staticState)
     {
         list.clear();
     }
@@ -3890,6 +3942,7 @@ void StartPipelineCache()
             g_pipelineCache ? (data.empty() ? "new" : "read") : "not available", data.size() / 1024, list.size());
     fprintf(stderr, "vulkan: pipelines: libraries %s\n",
             g_gpl ? "on: each shader is compiled ahead as the game loads it"
+                  : g_staticState  ? "off (vulkan_static_state 1)"
                   : Troubleshooting("D3_VULKAN_GPL", "vulkan_gpl") == "0"
                       ? "off (D3_VULKAN_GPL=0 or vulkan_gpl 0)"
                   : g_gplOldNvidia ? "off (NVIDIA card older than Turing; vulkan_gpl 1 turns them on)"
@@ -4374,20 +4427,22 @@ void DrawElementsBaseVertex(void * cb, int primitive, int indexType, int count, 
     vkCmdSetStencilReference(cmd, VK_STENCIL_FACE_FRONT_AND_BACK, static_cast<uint32_t>(g_draw.stencilRef));
     vkCmdSetStencilCompareMask(cmd, VK_STENCIL_FACE_FRONT_AND_BACK, 0xff);
     vkCmdSetStencilWriteMask(cmd, VK_STENCIL_FACE_FRONT_AND_BACK, 0xff);
-    vkCmdSetCullMode(cmd, g_draw.polygon.cull == 1 ? VK_CULL_MODE_FRONT_BIT : g_draw.polygon.cull == 2 ? VK_CULL_MODE_BACK_BIT
-                                                                                                          : VK_CULL_MODE_NONE);
-    vkCmdSetFrontFace(cmd, g_draw.polygon.frontFace ? VK_FRONT_FACE_COUNTER_CLOCKWISE : VK_FRONT_FACE_CLOCKWISE);
-    const DepthDesc & d = g_draw.depth;
-    bool hasDepth = depth && depth->attachView;
-    vkCmdSetDepthTestEnable(cmd, hasDepth && d.depthTest ? VK_TRUE : VK_FALSE);
-    vkCmdSetDepthWriteEnable(cmd, hasDepth && d.depthTest && d.depthWrite ? VK_TRUE : VK_FALSE);
-    vkCmdSetDepthCompareOp(cmd, Compare(d.depthFunc));
-    bool stencil = hasDepth && depth->hasStencil && d.stencilTest;
-    vkCmdSetStencilTestEnable(cmd, stencil ? VK_TRUE : VK_FALSE);
-    vkCmdSetStencilOp(cmd, VK_STENCIL_FACE_FRONT_BIT, StencilOp(d.frontFail), StencilOp(d.frontPass), StencilOp(d.frontDepthFail),
-                      Compare(d.frontFunc));
-    vkCmdSetStencilOp(cmd, VK_STENCIL_FACE_BACK_BIT, StencilOp(d.backFail), StencilOp(d.backPass), StencilOp(d.backDepthFail),
-                      Compare(d.backFunc));
+    if (!g_staticState)     // else part of the pipeline (PipelineParts)
+    {
+        vkCmdSetCullMode(cmd, CullMode(static_cast<uint32_t>(g_draw.polygon.cull)));
+        vkCmdSetFrontFace(cmd, FrontFace(static_cast<uint32_t>(g_draw.polygon.frontFace)));
+        const DepthDesc & d = g_draw.depth;
+        bool hasDepth = depth && depth->attachView;
+        vkCmdSetDepthTestEnable(cmd, hasDepth && d.depthTest ? VK_TRUE : VK_FALSE);
+        vkCmdSetDepthWriteEnable(cmd, hasDepth && d.depthTest && d.depthWrite ? VK_TRUE : VK_FALSE);
+        vkCmdSetDepthCompareOp(cmd, Compare(d.depthFunc));
+        bool stencil = hasDepth && depth->hasStencil && d.stencilTest;
+        vkCmdSetStencilTestEnable(cmd, stencil ? VK_TRUE : VK_FALSE);
+        vkCmdSetStencilOp(cmd, VK_STENCIL_FACE_FRONT_BIT, StencilOp(d.frontFail), StencilOp(d.frontPass), StencilOp(d.frontDepthFail),
+                          Compare(d.frontFunc));
+        vkCmdSetStencilOp(cmd, VK_STENCIL_FACE_BACK_BIT, StencilOp(d.backFail), StencilOp(d.backPass), StencilOp(d.backDepthFail),
+                          Compare(d.backFunc));
+    }
     bool query = g_counting && Cur().queries;
     if (query && Cur().queriesUsed == kQueryCount)
     {
@@ -5986,7 +6041,19 @@ bool Start()
     // with libraries on, and draw correctly with them off (issue 542, Adrenalin 26.12.1).
     g_gplRdna4 = g_gpuProps.vendorID == 0x1002 && g_gpuProps.deviceID >= 0x7550 && g_gpuProps.deviceID <= 0x75FF;
     const bool gplOff = gplSetting == "0" || ((g_gplOldNvidia || g_gplRdna4) && gplSetting != "1");
-    g_gpl = gplListed && hasGpl.graphicsPipelineLibrary && !gplOff;
+    const std::string staticSetting = Troubleshooting("D3_VULKAN_STATIC_STATE", "vulkan_static_state");
+    const std::string maskSetting = Troubleshooting("D3_VULKAN_MASK_BLEND", "vulkan_mask_blend");
+    g_staticState = !staticSetting.empty() && staticSetting != "0";
+    g_maskBlend = !maskSetting.empty() && maskSetting != "0";
+    if (g_staticState)
+    {
+        fprintf(stderr, "vulkan: depth, stencil and culling are part of each pipeline (vulkan_static_state 1)\n");
+    }
+    if (g_maskBlend)
+    {
+        fprintf(stderr, "vulkan: draws that write no colour blend it away too (vulkan_mask_blend 1)\n");
+    }
+    g_gpl = gplListed && hasGpl.graphicsPipelineLibrary && !gplOff && !g_staticState;
     want.shaderInt16 = have.shaderInt16;
     want.shaderInt64 = have.shaderInt64;
     want.shaderImageGatherExtended = have.shaderImageGatherExtended;
@@ -6147,6 +6214,11 @@ bool Start()
     fprintf(stderr, "vulkan: %s (Vulkan %u.%u), vsync %s, shader cache %s\n", g_gpuProps.deviceName,
             VK_API_VERSION_MAJOR(g_gpuProps.apiVersion), VK_API_VERSION_MINOR(g_gpuProps.apiVersion), d3_vsync() ? "on" : "off",
             CacheFolder().c_str());
+    // The number as the driver gives it, and split as Vulkan's own versions are (Qualcomm's
+    // 512.676.53; NVIDIA and AMD's Windows driver pack theirs another way).
+    fprintf(stderr, "vulkan: driver version %u (%u.%u.%u), vendor %04x, device %08x\n", g_gpuProps.driverVersion,
+            g_gpuProps.driverVersion >> 22, (g_gpuProps.driverVersion >> 12) & 0x3ff, g_gpuProps.driverVersion & 0xfff,
+            g_gpuProps.vendorID, g_gpuProps.deviceID);
     StartPipelineCache();
     d3_startup_mark("the Vulkan device is ready");
     return true;
