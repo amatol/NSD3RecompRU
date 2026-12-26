@@ -160,6 +160,10 @@ function names.
   textures without mipmaps) and makes heroes a little softer up close.
   `D3_VULKAN_DECODE_BC=1` decodes on any GPU, to test it; `-DD3_BC_DECODE=ON` builds the decoder
   into a desktop build too.
+- **Flickering square blocks on Adreno GPUs.** Qualcomm's driver on the Adreno 740 (Snapdragon 8
+  Gen 2) draws hidden surfaces through nearer ones when depth settings are set while drawing
+  (#600). There, the game makes them part of each pipeline instead. If another phone shows the
+  same, try `D3_VULKAN_STATIC_STATE=1` in `d3.cfg` and report it; `0` turns it off.
 - **Restarting.** Settings that apply at the next start end the game instead of restarting
   it; start it again from the launcher.
 - **Shaders** are only read (above).
