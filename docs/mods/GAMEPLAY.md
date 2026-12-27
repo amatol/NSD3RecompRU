@@ -5,7 +5,7 @@
 These rows are on **Mods > Gameplay** in the game. Every mod is off until you switch it on there.
 How settings are saved, restarts and `mods.txt`: [How mods work](SETTINGS.md).
 
-**Gameplay**: run speed, experience, one-hit kills, unlimited resource, hero takes no damage, Switch cheat codes, camera distance, the chase camera, the mouse, the quality-of-life
+**Gameplay**: run speed, experience, fixed monster levels, one-hit kills, unlimited resource, hero takes no damage, Switch cheat codes, camera distance, the chase camera, the mouse, the quality-of-life
 changes one by one, how ancients roll, the level world drops roll at, the loot rules,
 Challenge Rifts, the PlayStation exclusives, the other editions' cosmetics, the console bonus items,
 the unlocks (all cosmetics, all transmog, a bigger stash, Nephalem Glory always on), PvP, Deckard Cain's gems, Kanai's Cube
@@ -30,6 +30,29 @@ corruption and the developer keys.
   haven't reached yet, or the next game. In a shared game the host's setting counts. Ten times can be
   heavy on slower machines. `src/mods/cheats.cpp` (`D3ModMonsterDensity`), through
   `X/Server/Marker/SMarker.cpp`.
+- **Fixed monster levels** (setting `zone_levels`, on the Gameplay page; issue 511): no level
+  scaling. Every zone's monsters have a set level, as in Diablo 2: 1 on Old Tristram Road,
+  about 20 at the end of Act I, 35 of Act II, 50 of Act III, 60 of Act IV and 70 of Act V. A
+  hero who comes back later outclasses a zone, and one who goes ahead of the story is
+  outclassed. Loot and experience go by the monster's level.
+  - **Campaign** covers the campaign only. **Everywhere** also covers Adventure
+    Mode until a hero there is level 70, when the game's own scaling comes back for bounties.
+    Nephalem Rifts below level 70 go by the town they are opened in: 15, 30, 45 or 65.
+  - Difficulty still makes monsters tougher and loot better, but gives no extra experience,
+    which would skip whole zones. The game's menus still show its bonus.
+  - A monster above your hero is worth more experience, up to five levels above, so a hero who
+    has fallen behind catches up.
+  - Low-level heroes in a shared game aren't raised to the highest hero's level. The host's
+    setting counts; guests' corner display shows the game's level, not the zone's.
+  - To change levels, edit `zone_levels.txt` in the save folder. The game writes it the first
+    time you play with this on, with every built-in level in it. `Fields of Misery = 14` sets
+    one zone by its name in your game's language, and `Fields of Misery = 0` gives it the
+    game's scaling back.
+  - Monsters already placed keep their level, so a change shows in parts of the map you
+    haven't reached yet, or the next game. Secret levels, set dungeons, Acts I to IV's
+    bounty grounds and your own zones keep the game's scaling.
+
+  `src/mods/zone_levels.cpp`, with the levels in `src/mods/zone_levels.h`.
 - **One-hit kills** (setting `one_hit_kill`, on the Gameplay page): any hit from a hero, or
   from anything fighting on the heroes' side (pets, followers), takes all of a monster's
   life. Bosses that the game holds at a set share of their life until their next phase

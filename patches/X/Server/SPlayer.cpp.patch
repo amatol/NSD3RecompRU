@@ -62,3 +62,12 @@ bool D3ModNoParagonReset();
 @@ replace
         ptPlayer->tStats.m_flTotalHealthPickedUp += flAmountHealed; { void D3ModStatsHealthGlobe(ACDID); D3ModStatsHealthGlobe(idACDPlayer); }
 @@ end
+
+# Fixed monster levels (setting zone_levels, issue 511; src/mods/zone_levels.cpp): heroes
+# keep their own level in a shared game.
+@@ patch mod
+@@ find
+    return nHighestPlayerLevel;
+@@ replace
+    int32 D3ModZoneUpscaling(int32); return D3ModZoneUpscaling(nHighestPlayerLevel);
+@@ end

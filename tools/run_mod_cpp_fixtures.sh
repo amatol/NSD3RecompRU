@@ -28,6 +28,10 @@ printf 'Testing unlock setting dispatch\n'
 "$cxx" -std=c++11 -I src tools/test_unlock_settings.cpp -o "$out/unlocks"
 "$out/unlocks"
 
+printf 'Testing fixed monster levels\n'
+"$cxx" -std=c++17 tools/test_zone_levels.cpp -o "$out/zones"
+"$out/zones"
+
 printf 'Testing reading ahead\n'
 "$cxx" -std=c++17 -I src '-DD3_DEFAULT_GAME_DIR=""' '-DD3_DEFAULT_SAVE_DIR=""' tools/test_read_ahead.cpp \
     src/nn/fs/fs.cpp src/host/pack.cpp src/host/zar.cpp -pthread -o "$out/ahead"

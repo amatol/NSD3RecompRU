@@ -27,3 +27,23 @@
             }
             }
 @@ end
+
+# Fixed monster levels (setting zone_levels, issue 511; src/mods/zone_levels.cpp): a rift's
+# level goes by the town it is opened in.
+@@ patch mod
+@@ find
+    ptState->dwFlags |= (1 << FLAG_START_QUEUED);
+    ptState->nStartPromptsOut++;
+@@ replace
+    ptState->dwFlags |= (1 << FLAG_START_QUEUED);
+    if (const ActorCommonData * ptD3Obelisk = ACDTryToGet(idObeliskGizmo)) { D3ModZoneRiftOpened(ACDGetLevelArea(*ptD3Obelisk)); }
+    ptState->nStartPromptsOut++;
+@@ end
+
+@@ patch mod
+@@ find
+#include "../../Common/Shell/CmdLine.h"
+@@ replace
+#include "../../Common/Shell/CmdLine.h"
+void D3ModZoneRiftOpened(SNO snoLevelArea);  // src/mods/zone_levels.cpp
+@@ end

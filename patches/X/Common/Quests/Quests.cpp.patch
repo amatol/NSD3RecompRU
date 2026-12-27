@@ -1,0 +1,17 @@
+# Patches to the decomp's src/X/Common/Quests/Quests.cpp (docs/PATCHES.md).
+
+# Fixed monster levels (setting zone_levels, issue 511; src/mods/zone_levels.cpp): quests
+# and bounties give no experience bonus for the difficulty.
+@@ patch mod
+@@ find
+        nXPGranted = (uint64)((float)nXPGranted * (1.0f + flXPBonusFromHandicap));
+@@ replace
+        float D3ModZoneDifficultyXp(float); nXPGranted = (uint64)((float)nXPGranted * (1.0f + D3ModZoneDifficultyXp(flXPBonusFromHandicap)));
+@@ end
+
+@@ patch mod
+@@ find
+    nBonusXPGranted = Math::FloatToInt(nBonusXPGranted * (1.0f + flXPBonusFromHandicap));
+@@ replace
+    float D3ModZoneDifficultyXp(float); nBonusXPGranted = Math::FloatToInt(nBonusXPGranted * (1.0f + D3ModZoneDifficultyXp(flXPBonusFromHandicap)));
+@@ end
