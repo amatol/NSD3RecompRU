@@ -260,6 +260,13 @@ corruption and the developer keys.
   stays empty. Challenge Rifts open once a hero on the account has cleared a solo
   Greater Rift; the `rifts 70` cheat below does that. `src/mods/challenge.cpp`; turn it
   off with `-DD3_MOD_CHALLENGE=`.
+- `tools/challenge_rift.py`: inspect, validate, and build `challengerift_NN.dat` files
+  from your own save (`check <rift_data>`, `decode <type> <file>`, `heroes <save_dir>`,
+  `make --hero ...`). `check` verifies required snapshots and layout limits (at most 10
+  floors and 5 pylons). `make` defaults to `D3_CHALLENGE_DIR` (or `rift_data` in the game
+  folder), picks the next free `challengerift_NN.dat` number, and never overwrites an
+  existing file. Note that a generated `challengerift_NN.dat` file embeds your hero and
+  account save data — review before sharing one.
 
 ## Unlocks and rewards
 
