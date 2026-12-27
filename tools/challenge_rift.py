@@ -146,26 +146,43 @@ def decode_zigzag(v: int) -> int:
 
 def encode_field(number: int, ftype: str, value: int | float | bool | str | bytes) -> bytes:
     if ftype in ("uint32", "uint64", "int32", "int64", "bool"):
+        iv = int(value)
+        if ftype == "uint32" and not (0 <= iv <= 0xFFFFFFFF):
+            raise ValueError(f"uint32 out of range: {iv}")
+        if ftype == "uint64" and not (0 <= iv <= 0xFFFFFFFFFFFFFFFF):
+            raise ValueError(f"uint64 out of range: {iv}")
         wire = 0
-        raw = encode_varint(int(value))
+        raw = encode_varint(iv)
     elif ftype in ("sint32", "sint64"):
         wire = 0
         raw = encode_varint(encode_zigzag(int(value)))
     elif ftype == "sfixed32":
+        iv = int(value)
+        if not (-0x80000000 <= iv <= 0xFFFFFFFF):
+            raise ValueError(f"sfixed32 out of range: {iv}")
         wire = 5
-        raw = struct.pack("<i", int(value))
+        raw = struct.pack("<I", iv & 0xFFFFFFFF)
     elif ftype == "fixed32":
+        iv = int(value)
+        if not (0 <= iv <= 0xFFFFFFFF):
+            raise ValueError(f"fixed32 out of range: {iv}")
         wire = 5
-        raw = struct.pack("<I", int(value) & 0xFFFFFFFF)
+        raw = struct.pack("<I", iv)
     elif ftype == "float":
         wire = 5
         raw = struct.pack("<f", float(value))
     elif ftype == "sfixed64":
+        iv = int(value)
+        if not (-0x8000000000000000 <= iv <= 0xFFFFFFFFFFFFFFFF):
+            raise ValueError(f"sfixed64 out of range: {iv}")
         wire = 1
-        raw = struct.pack("<q", int(value))
+        raw = struct.pack("<Q", iv & 0xFFFFFFFFFFFFFFFF)
     elif ftype == "fixed64":
+        iv = int(value)
+        if not (0 <= iv <= 0xFFFFFFFFFFFFFFFF):
+            raise ValueError(f"fixed64 out of range: {iv}")
         wire = 1
-        raw = struct.pack("<Q", int(value) & 0xFFFFFFFFFFFFFFFF)
+        raw = struct.pack("<Q", iv)
     elif ftype == "double":
         wire = 1
         raw = struct.pack("<d", float(value))
@@ -384,32 +401,42 @@ class Schema:
         t = f.ftype
         if t in self.messages:
             if not isinstance(val, bytes):
-                raise ValueError(f"field {f.name} expects length-delimited message, got wire {wire}")
+                raise ValueError(f"field {f.name} expects wire type 2 (message), got {wire}")
             return self.decode(self.messages[t], val)
         if t == "string":
             if not isinstance(val, bytes):
-                raise ValueError(f"field {f.name} expects string bytes, got wire {wire}")
+                raise ValueError(f"field {f.name} expects wire type 2 (string), got {wire}")
             return val.decode("utf-8", "replace")
         if t == "bytes":
             if not isinstance(val, bytes):
-                raise ValueError(f"field {f.name} expects bytes, got wire {wire}")
+                raise ValueError(f"field {f.name} expects wire type 2 (bytes), got {wire}")
             return val
-        if not isinstance(val, int):
+        if t in ("float", "sfixed32", "fixed32"):
+            if wire != 5 or not isinstance(val, int):
+                raise ValueError(f"field {f.name} expects wire type 5 ({t}), got {wire}")
+            if t == "float":
+                return struct.unpack("<f", val.to_bytes(4, "little"))[0]
+            if t == "sfixed32":
+                return struct.unpack("<i", val.to_bytes(4, "little"))[0]
             return val
-        if t == "float":
-            return struct.unpack("<f", val.to_bytes(4, "little"))[0]
-        if t == "double":
-            return struct.unpack("<d", val.to_bytes(8, "little"))[0]
-        if t == "sfixed32":
-            return struct.unpack("<i", val.to_bytes(4, "little"))[0]
-        if t == "sfixed64":
-            return struct.unpack("<q", val.to_bytes(8, "little"))[0]
-        if t in ("sint32", "sint64"):
-            return decode_zigzag(val)
-        if t in ("int32", "int64"):
-            return val - (1 << 64) if (val >> 63) else val
-        if t == "bool":
-            return bool(val)
+        if t in ("double", "sfixed64", "fixed64"):
+            if wire != 1 or not isinstance(val, int):
+                raise ValueError(f"field {f.name} expects wire type 1 ({t}), got {wire}")
+            if t == "double":
+                return struct.unpack("<d", val.to_bytes(8, "little"))[0]
+            if t == "sfixed64":
+                return struct.unpack("<q", val.to_bytes(8, "little"))[0]
+            return val
+        if t in ("uint32", "uint64", "int32", "int64", "sint32", "sint64", "bool"):
+            if wire != 0 or not isinstance(val, int):
+                raise ValueError(f"field {f.name} expects wire type 0 ({t}), got {wire}")
+            if t in ("sint32", "sint64"):
+                return decode_zigzag(val)
+            if t in ("int32", "int64"):
+                return val - (1 << 64) if (val >> 63) else val
+            if t == "bool":
+                return bool(val)
+            return val
         return val
 
 
@@ -453,7 +480,7 @@ def validate_weekly(schema: Schema, data: bytes) -> tuple[list[str], dict[str, o
     try:
         top_raw = parse_wire_fields(data)
         top_decoded = schema.decode(weekly_msg, data)
-    except (ValueError, struct.error, UnicodeDecodeError) as exc:
+    except (ValueError, OverflowError, struct.error, UnicodeDecodeError) as exc:
         return [f"protobuf parse error: {exc}"], summary
 
     by_name = weekly_msg.by_name()
@@ -577,7 +604,7 @@ def cmd_check(schema: Schema, args: argparse.Namespace) -> int:
             decoded = schema.decode(schema.message("config"), config.read_bytes())
             desc = ", ".join(f"{k}={v}" for k, v in decoded)
             print(f"{config.name}: {desc}")
-        except (ValueError, struct.error, UnicodeDecodeError) as exc:
+        except (OSError, ValueError, OverflowError, struct.error, UnicodeDecodeError) as exc:
             print(f"{config.name}: INVALID ({exc})")
             return 1
     else:
@@ -593,7 +620,12 @@ def cmd_check(schema: Schema, args: argparse.Namespace) -> int:
     seen_payloads: dict[bytes, str] = {}
     bad = 0
     for path in weekly_files:
-        data = path.read_bytes()
+        try:
+            data = path.read_bytes()
+        except OSError as exc:
+            bad += 1
+            print(f"{path.name}: FAIL - could not read file ({exc})")
+            continue
         errors, summary = validate_weekly(schema, data)
         dup_of = seen_payloads.get(data)
         if dup_of is None:
@@ -630,14 +662,21 @@ def cmd_heroes(schema: Schema, args: argparse.Namespace) -> int:
     if not found:
         print(f"no hero files in {heroes_dir}", file=sys.stderr)
         return 1
+    bad = 0
     for path in found:
-        decoded = schema.decode(hero_msg, save_decrypt(path.read_bytes()))
-        digest = dict(dict(decoded).get("digest", [])) if isinstance(dict(decoded).get("digest"), list) else {}
+        try:
+            decoded = schema.decode(hero_msg, save_decrypt(path.read_bytes()))
+        except (OSError, ValueError, OverflowError, struct.error, UnicodeDecodeError) as exc:
+            bad += 1
+            print(f"{path.relative_to(folder)}  UNREADABLE ({exc})", file=sys.stderr)
+            continue
+        top = dict(decoded)
+        digest = dict(top.get("digest", [])) if isinstance(top.get("digest"), list) else {}
         print(
             f'{path.relative_to(folder)}  "{digest.get("hero_name", "?")}"  '
             f'level {digest.get("level", "?")}  season {digest.get("season_created", 0)}'
         )
-    return 0
+    return 1 if bad else 0
 
 
 def next_free_challenge_path(folder: Path) -> Path:
@@ -761,6 +800,10 @@ def resolve_output_path(out_arg: str | None, game_dir: Path | None) -> Path:
 
 
 def cmd_make(schema: Schema, args: argparse.Namespace) -> int:
+    if args.tier is not None and args.tier <= 0:
+        raise SystemExit(f"invalid --tier {args.tier}: must be > 0")
+    if args.time_ms is not None and args.time_ms <= 0:
+        raise SystemExit(f"invalid --time-ms {args.time_ms}: must be > 0")
     if not args.snapshot and (
         args.tier is None
         or args.seed is None
@@ -785,7 +828,10 @@ def cmd_make(schema: Schema, args: argparse.Namespace) -> int:
         hero_bytes = save_decrypt(hero_bytes)
         account_bytes = save_decrypt(account_bytes)
 
-    rift_bytes = build_rift_snapshot(schema, args)
+    try:
+        rift_bytes = build_rift_snapshot(schema, args)
+    except ValueError as exc:
+        raise SystemExit(f"invalid rift parameter: {exc}") from None
     wf = schema.message("weekly").by_name()
     weekly_bytes = (
         encode_field(wf["rift_snapshot"].number, "bytes", rift_bytes)

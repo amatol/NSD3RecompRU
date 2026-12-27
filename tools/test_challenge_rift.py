@@ -237,6 +237,117 @@ class ChallengeRiftTests(unittest.TestCase):
             self.assertEqual(summary["tier"], 65)
             self.assertEqual(summary["time_ms"], 180000)
 
+    def test_check_handles_wrong_wire_type_and_continues(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            rift_dir = Path(tmp)
+            # sno_boss (field 3) encoded with wire type 1 (64-bit) instead of wire type 5 (sfixed32).
+            bad_rift = (
+                cr.encode_field(1, "uint32", 45)
+                + cr.encode_field(2, "sfixed32", 12345)
+                + cr.encode_field(3, "fixed64", 0x1_0000_0001)
+                + cr.encode_field(4, "sfixed32", 20002)
+                + cr.encode_field(9, "uint32", 300000)
+            )
+            bad_weekly = make_synthetic_weekly(bad_rift, make_synthetic_hero(), make_synthetic_account())
+            good_weekly = make_synthetic_weekly(
+                make_synthetic_rift(), make_synthetic_hero("GoodHero", 70), make_synthetic_account()
+            )
+            (rift_dir / "challengerift_01.dat").write_bytes(bad_weekly)
+            (rift_dir / "challengerift_02.dat").write_bytes(good_weekly)
+
+            errors, _ = cr.validate_weekly(self.schema, bad_weekly)
+            self.assertTrue(any("wire type" in e for e in errors), errors)
+
+            # check should report 01 as FAIL, continue to 02 as OK, and return 1 (no crash).
+            with mock.patch("sys.stdout") as fake_out:
+                rc = cr.main(["check", str(rift_dir)])
+            self.assertEqual(rc, 1)
+            printed = "".join(call.args[0] for call in fake_out.write.call_args_list)
+            self.assertIn("challengerift_01.dat: FAIL", printed)
+            self.assertIn("challengerift_02.dat: OK", printed)
+
+    def test_heroes_continues_past_unreadable_file(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            save_dir = Path(tmp)
+            heroes_dir = save_dir / "heroes"
+            heroes_dir.mkdir()
+            # Truncated / invalid wire payload encrypted with save cipher.
+            (heroes_dir / "0001_bad.dat").write_bytes(cr.save_encrypt(b"\x08\x80\x80"))
+            (heroes_dir / "0002_good.dat").write_bytes(cr.save_encrypt(make_synthetic_hero("Survivor", 70)))
+
+            with mock.patch("sys.stdout") as fake_out, mock.patch("sys.stderr") as fake_err:
+                rc = cr.main(["heroes", str(save_dir)])
+            self.assertEqual(rc, 1)
+            out_text = "".join(call.args[0] for call in fake_out.write.call_args_list)
+            err_text = "".join(call.args[0] for call in fake_err.write.call_args_list)
+            self.assertIn("UNREADABLE", err_text)
+            self.assertIn("Survivor", out_text)
+
+    def test_make_rejects_negative_tier_and_time_and_accepts_unsigned_32bit(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            hero_file = root / "hero.dat"
+            acct_file = root / "account.dat"
+            hero_file.write_bytes(cr.save_encrypt(make_synthetic_hero("Bounds", 70)))
+            acct_file.write_bytes(cr.save_encrypt(make_synthetic_account()))
+
+            # Negative --tier and --time-ms must fail cleanly with SystemExit.
+            for bad_args in (
+                ["--tier", "-5", "--time-ms", "300000"],
+                ["--tier", "50", "--time-ms", "-1000"],
+            ):
+                with self.assertRaises(SystemExit):
+                    cr.main(
+                        [
+                            "make",
+                            "--hero",
+                            str(hero_file),
+                            "--account",
+                            str(acct_file),
+                            "--out",
+                            str(root / "bad.dat"),
+                            "--seed",
+                            "12345",
+                            "--boss",
+                            "11111",
+                            "--dungeon-finder",
+                            "22222",
+                            "--floor",
+                            "33333",
+                            *bad_args,
+                        ]
+                    )
+
+            # Unsigned 32-bit --seed and population hash above 0x7FFFFFFF must work cleanly.
+            out_file = root / "challengerift_01.dat"
+            rc = cr.main(
+                [
+                    "make",
+                    "--hero",
+                    str(hero_file),
+                    "--account",
+                    str(acct_file),
+                    "--out",
+                    str(out_file),
+                    "--tier",
+                    "50",
+                    "--seed",
+                    "0xDEADBEEF",
+                    "--boss",
+                    "11111",
+                    "--dungeon-finder",
+                    "22222",
+                    "--floor",
+                    "33333:0xCAFEBABE",
+                    "--time-ms",
+                    "240000",
+                ]
+            )
+            self.assertEqual(rc, 0)
+            errors, summary = cr.validate_weekly(self.schema, out_file.read_bytes())
+            self.assertEqual(errors, [])
+            self.assertEqual(summary["seed"] & 0xFFFFFFFF, 0xDEADBEEF)
+
 
 if __name__ == "__main__":
     unittest.main()
