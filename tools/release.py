@@ -941,14 +941,27 @@ def free_program(build):
                    "Manager's Details tab, or restart the PC), then set up again.") from error
 
 
+def build_mark(made_from):
+    """A build folder's .release: the release and copy it was started from, and where the release
+    was. CMake keeps the paths of the source and tools and refuses another source folder, and a
+    mounted AppImage is in a new /tmp/.mount_* folder at each start (issue 602)."""
+    return f"{made_from.rstrip()}\n{ROOT}\n"
+
+
+def same_build(mark, wanted):
+    """Whether a build folder's .release says it was started from the same things."""
+    return mark.exists() and mark.read_text(encoding="utf-8", errors="replace") == wanted
+
+
 def fresh_build(kind):
-    """A new release, or the other kind of copy, builds afresh. The release's files keep the
-    zip's fixed date (make_release.py), older than the last build's objects, so Ninja would not
-    see what changed; and a PS4 build's settings are not a Switch build's."""
+    """A new release, the other kind of copy, or a release that is now in another folder
+    (build_mark) builds afresh. The release's files keep the zip's fixed date (make_release.py),
+    older than the last build's objects, so Ninja would not see what changed; and a PS4 build's
+    settings are not a Switch build's."""
     mark = mp.PS4_BUILD / ".release"
-    wanted = f"{release_text()}\n{kind}\n"
-    if mp.PS4_BUILD.exists() and not (mark.exists() and mark.read_text() == wanted):
-        say(f"A new release or copy: building afresh in {mp.PS4_BUILD}.")
+    wanted = build_mark(f"{release_text()}\n{kind}")
+    if mp.PS4_BUILD.exists() and not same_build(mark, wanted):
+        say(f"A new release or copy, or the release is in another folder: building afresh in {mp.PS4_BUILD}.")
         remove_tree(mp.PS4_BUILD)
     elif unknown_compiler(mp.PS4_BUILD):
         # CMake keeps the compiler it found; one that ran under a folder with [ ] in its path
@@ -960,7 +973,7 @@ def fresh_build(kind):
         shutil.rmtree(old, ignore_errors=True)
     mp.PS4_BUILD.mkdir(parents=True, exist_ok=True)
     free_program(mp.PS4_BUILD)
-    mark.write_text(wanted)
+    mark.write_text(wanted, encoding="utf-8")
 
 
 def game_data(decomp, folders):
@@ -1322,16 +1335,36 @@ SERVER_SHARED = {"CMAKE_BUILD_TYPE", "CMAKE_C_COMPILER", "CMAKE_CXX_COMPILER", "
                  "CMAKE_OSX_ARCHITECTURES", "CMAKE_OSX_DEPLOYMENT_TARGET", "CMAKE_OSX_SYSROOT"}
 
 
+def moved_release(game_build):
+    """A function giving a path in the game's build settings where it is now. The game may have
+    been built with the release in another folder: a mounted AppImage's is new at each start
+    (issue 602), and its compiler and libraries are no longer where the settings say."""
+    then = mp.cache_value(game_build, "CMAKE_HOME_DIRECTORY")
+    if not then or pathlib.Path(then) == ROOT:
+        return lambda value: value
+    old, new = pathlib.Path(then), ROOT
+    if IN_RELEASE:   # its toolchain too: <release>/src/recomp and <release>/toolchain
+        old, new = old.parent.parent, RELEASE
+
+    def now(value):
+        try:
+            return (new / pathlib.Path(value).relative_to(old)).as_posix()
+        except ValueError:   # not a path in it
+            return value
+    return now
+
+
 def server_configure(data):
     """The server's configure command: the game's own settings (its CMakeCache.txt), with the
     headless host on and the server's save folder."""
     game_build = data / "build"
+    now = moved_release(game_build)
     command = ["cmake", "-S", ROOT, "-B", data / SERVER_BUILD, "-G", "Ninja"]
     for line in mp.cache_text(game_build).splitlines():
         found = re.match(r"^([A-Za-z_][A-Za-z0-9_]*):([A-Z]+)=(.*)$", line)
         if not found or found[2] in ("INTERNAL", "STATIC", "UNINITIALIZED"):
             continue
-        name, value = found[1], found[3]
+        name, value = found[1], now(found[3])
         if (name.startswith("D3_") and name not in SERVER_OWN) or name in SERVER_SHARED:
             command.append(f"-D{name}={value}")
     command += ["-DD3_HEADLESS_HOST=ON", f"-DD3_SAVE_DIR={data / SERVER_SAVE}"]
@@ -1395,12 +1428,13 @@ def prepare_server(data):
     if stamp_file.exists():
         stamp_file.unlink()
     mark = server / ".release"
-    if server.exists() and not (mark.exists() and mark.read_text() == wanted):
-        say(f"A new release or copy: building the server afresh in {server}.")
+    marked = build_mark(wanted)
+    if server.exists() and not same_build(mark, marked):
+        say(f"A new release or copy, or the release is in another folder: building the server afresh in {server}.")
         remove_tree(server)
     server.mkdir(parents=True, exist_ok=True)
     free_program(server)
-    mark.write_text(wanted)
+    mark.write_text(marked, encoding="utf-8")
     progress.stage(0.0, 0.99, "Building the server")
     if not (mp.run(server_configure(data)) and mp.run(["cmake", "--build", server, "--target", "d3"])) \
             or not (server / mp.EXE).exists():
