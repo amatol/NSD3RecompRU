@@ -21,6 +21,7 @@
 // D3_EXTRA_PADS=<n> also shows players 2 to n+1 as connected controllers that press nothing,
 // so a game with more local heroes (D3_PLAYERS) can be tried with one controller.
 #include "window.h"
+#include "controller_slots.h"
 #include "overlay.h"
 #ifdef D3_OVERLAY
 #include "script_hud.h"
@@ -89,6 +90,7 @@ SDL_MetalView g_metalView;
 const int kPlayers = 4;
 SDL_GameController * g_controllers[kPlayers];  // by player
 SDL_GameController *& g_controller = g_controllers[0];
+d3_controller_slots g_controllerSlots;
 bool g_started;
 bool g_quit;
 
@@ -588,10 +590,19 @@ void NoteControllerKeys()
     pthread_mutex_unlock(&g_lock);
 }
 
-// Gives each free player a controller that is attached and not yet anyone's.
+// Gives each free player a controller that is attached and not yet anyone's, matching
+// remembered controller keys to their saved player slots (controllers.txt).
 void OpenControllers()
 {
-    for (int i = 0; i < SDL_NumJoysticks(); i++)
+    struct PendingPad {
+        SDL_GameController * ctrl;
+        char key[D3_CONTROLLER_KEY_MAX];
+    };
+    PendingPad pending[16];
+    const char * keyPtrs[16];
+    int count = 0;
+
+    for (int i = 0; i < SDL_NumJoysticks() && count < 16; i++)
     {
         if (!SDL_IsGameController(i))
         {
@@ -603,26 +614,51 @@ void OpenControllers()
         {
             taken = taken || (c && SDL_JoystickInstanceID(SDL_GameControllerGetJoystick(c)) == id);
         }
-        for (int p = 0; !taken && p < kPlayers; p++)
+        if (taken)
         {
-            if (!g_controllers[p])
+            continue;
+        }
+        SDL_GameController * c = SDL_GameControllerOpen(i);
+        if (!c)
+        {
+            fprintf(stderr, "controller: open failed: %s\n", SDL_GetError());
+            continue;
+        }
+        pending[count].ctrl = c;
+        ControllerKey(c, pending[count].key, sizeof pending[count].key);
+        keyPtrs[count] = pending[count].key;
+        count++;
+    }
+
+    if (count > 0)
+    {
+        int occupied[kPlayers];
+        for (int p = 0; p < kPlayers; p++)
+        {
+            occupied[p] = g_controllers[p] != nullptr;
+        }
+        int assigned[16];
+        d3_controller_slots_assign(&g_controllerSlots, d3_save_dir(), occupied, keyPtrs, count, assigned);
+        for (int k = 0; k < count; k++)
+        {
+            const int p = assigned[k];
+            if (p < 0 || p >= kPlayers || g_controllers[p])
             {
-                g_controllers[p] = SDL_GameControllerOpen(i);
-                taken = true;
-                fprintf(stderr, "controller: player %d: %s\n", p + 1,
-                        g_controllers[p] ? SDL_GameControllerName(g_controllers[p]) : SDL_GetError());
-                // How SDL reads it, to fix a pad whose buttons come out wrong (SDL_GAMECONTROLLERCONFIG
-                // takes a corrected line; in d3.cfg on Android). #41: a pad's R2 did nothing.
-                if (g_controllers[p])
-                {
-                    SDL_Joystick * j = SDL_GameControllerGetJoystick(g_controllers[p]);
-                    char * mapping = SDL_GameControllerMapping(g_controllers[p]);
-                    fprintf(stderr, "controller: player %d has %d axes, %d buttons, %d hats; mapping %s\n", p + 1,
-                            SDL_JoystickNumAxes(j), SDL_JoystickNumButtons(j), SDL_JoystickNumHats(j),
-                            mapping ? mapping : "none");
-                    SDL_free(mapping);
-                }
+                SDL_GameControllerClose(pending[k].ctrl);
+                continue;
             }
+            g_controllers[p] = pending[k].ctrl;
+            fprintf(stderr, "controller: player %d: %s (%s)\n", p + 1,
+                    SDL_GameControllerName(g_controllers[p]),
+                    pending[k].key[0] ? pending[k].key : "no key");
+            // How SDL reads it, to fix a pad whose buttons come out wrong (SDL_GAMECONTROLLERCONFIG
+            // takes a corrected line; in d3.cfg on Android). #41: a pad's R2 did nothing.
+            SDL_Joystick * j = SDL_GameControllerGetJoystick(g_controllers[p]);
+            char * mapping = SDL_GameControllerMapping(g_controllers[p]);
+            fprintf(stderr, "controller: player %d has %d axes, %d buttons, %d hats; mapping %s\n", p + 1,
+                    SDL_JoystickNumAxes(j), SDL_JoystickNumButtons(j), SDL_JoystickNumHats(j),
+                    mapping ? mapping : "none");
+            SDL_free(mapping);
         }
     }
     NoteControllerKeys();
