@@ -1,10 +1,42 @@
 // Tests the UI localization tables and language selection (src/mods/localization.h) without
 // the game or assets. Run with src/mods/localization.cpp:
 //   c++ -std=c++17 -I src tools/test_localization.cpp src/mods/localization.cpp -o test_localization
+#include <stddef.h>
 #include <stdio.h>
 #include <string.h>
 
 #include "mods/localization.h"
+
+namespace {
+struct CheckPair
+{
+    const char * szEnglish;
+    const char * szLocalized;
+};
+#define D3UI(English, Localized) {English, Localized}
+static const CheckPair sgarCheckRu[] = {
+#include "mods/localization_ru.inc"
+};
+static const CheckPair sgarCheckDe[] = {
+#include "mods/localization_de.inc"
+};
+static const CheckPair sgarCheckFr[] = {
+#include "mods/localization_fr.inc"
+};
+static const CheckPair sgarCheckEs[] = {
+#include "mods/localization_es.inc"
+};
+static const CheckPair sgarCheckIt[] = {
+#include "mods/localization_it.inc"
+};
+static const CheckPair sgarCheckPt[] = {
+#include "mods/localization_pt.inc"
+};
+static const CheckPair sgarCheckPl[] = {
+#include "mods/localization_pl.inc"
+};
+#undef D3UI
+}
 
 static const char * g_language = "ruRU";
 const char * D3TextLanguage()
@@ -20,6 +52,41 @@ static void Check(bool ok, const char * what)
         fprintf(stderr, "FAIL: %s\n", what);
         s_fails++;
     }
+}
+
+static void CheckTable(const char * code, const CheckPair * pairs, size_t n, const char * name)
+{
+    g_language = code;
+    Check(strcmp(D3UiLanguageCode(), code) == 0, name);
+    for (size_t i = 0; i < n; i++)
+    {
+        if (i > 0)
+        {
+            Check(strcmp(pairs[i - 1].szEnglish, pairs[i].szEnglish) < 0, name);
+        }
+        if (strcmp(D3UiLocalize(pairs[i].szEnglish), pairs[i].szLocalized) != 0)
+        {
+            fprintf(stderr, "FAIL: %s lookup %s\n", name, pairs[i].szEnglish);
+            s_fails++;
+        }
+    }
+    Check(strcmp(D3UiLocalize("An untranslated key"), "An untranslated key") == 0, name);
+}
+
+static void CheckLanguage(const char * code, const char * window, const char * close, const char * zoom,
+                          const char * fixedLevels, const char * season, const char * addProperty, const char * pack)
+{
+    g_language = code;
+    Check(strcmp(D3UiLanguageCode(), code) == 0, code);
+    Check(strcmp(D3UiLocalize("Window and frame rate"), window) == 0, code);
+    Check(strcmp(D3UiLocalize("Close"), close) == 0, code);
+    Check(strcmp(D3UiLocalizeValue("map_overlay_zoom", "Close"), zoom) == 0, code);
+    Check(strcmp(D3UiLocalizeValue("windowed", "Close"), close) == 0, code);
+    Check(strcmp(D3UiLocalize("Fixed monster levels"), fixedLevels) == 0, code);
+    Check(strcmp(D3UiLocalize(" Season %d ends in %d day%s."), season) == 0, code);
+    Check(strcmp(D3UiLocalize("{icon:bullet} Add a new property"), addProperty) == 0, code);
+    Check(strcmp(D3UiLocalize("PS4 pack"), pack) == 0, code);
+    Check(strcmp(D3UiLocalize("An untranslated key"), "An untranslated key") == 0, code);
 }
 
 int main()
@@ -70,8 +137,33 @@ int main()
     Check(strcmp(D3UiLocalize("Mods"), "Mods") == 0, "English stays English");
     Check(strcmp(D3UiLocalizeValue("map_overlay_zoom", "Close"), "Close") == 0, "English value stays English");
 
-    g_language = "deDE";
+    CheckLanguage("enGB", "Window and frame rate", "Close", "Close", "Fixed monster levels",
+                  " Season %d ends in %d day%s.", "{icon:bullet} Add a new property", "PS4 pack");
+    CheckLanguage("deDE", "Fenster und Bildrate", "Schließen", "Nah", "Feste Monsterstufen",
+                  " Saison %d endet am %d Tag%s.", "{icon:bullet} Neue Eigenschaft hinzufügen", "PS4-Paket");
+    CheckLanguage("frFR", "Fenêtre et fréquence d'images", "Fermer", "Proche", "Niveaux de monstres fixes",
+                  " La saison %d se termine le %d jour%s.", "{icon:bullet} Ajouter une nouvelle propriété", "Pack PS4");
+    CheckLanguage("esES", "Ventana y tasa de fotogramas", "Cerrar", "Cerca", "Niveles de monstruos fijos",
+                  " La temporada %d termina en %d día%s.", "{icon:bullet} Añadir una nueva propiedad", "Paquete PS4");
+    CheckLanguage("esMX", "Ventana y tasa de fotogramas", "Cerrar", "Cerca", "Niveles de monstruos fijos",
+                  " La temporada %d termina en %d día%s.", "{icon:bullet} Añadir una nueva propiedad", "Paquete PS4");
+    CheckLanguage("itIT", "Finestra e frame rate", "Chiudi", "Vicino", "Livelli mostri fissi",
+                  " La stagione %d termina tra %d giorno%s.", "{icon:bullet} Aggiungi una nuova proprietà", "Pacchetto PS4");
+    CheckLanguage("ptBR", "Janela e taxa de quadros", "Fechar", "Perto", "Níveis de monstros fixos",
+                  " A temporada %d termina em %d dia%s.", "{icon:bullet} Adicionar uma nova propriedade", "Pacote PS4");
+    CheckLanguage("plPL", "Okno i liczba klatek na sekundę", "Zamknij", "Blisko", "Stałe poziomy potworów",
+                  " Sezon %d kończy się za %d dni%s.", "{icon:bullet} Dodaj nową właściwość", "Pakiet PS4");
+
+    g_language = "jaJP";
     Check(strcmp(D3UiLocalize("Mods"), "Mods") == 0, "Other language falls back to English");
+    CheckTable("ruRU", sgarCheckRu, sizeof(sgarCheckRu) / sizeof(sgarCheckRu[0]), "Russian table");
+    CheckTable("deDE", sgarCheckDe, sizeof(sgarCheckDe) / sizeof(sgarCheckDe[0]), "German table");
+    CheckTable("frFR", sgarCheckFr, sizeof(sgarCheckFr) / sizeof(sgarCheckFr[0]), "French table");
+    CheckTable("esES", sgarCheckEs, sizeof(sgarCheckEs) / sizeof(sgarCheckEs[0]), "Spanish table");
+    CheckTable("esMX", sgarCheckEs, sizeof(sgarCheckEs) / sizeof(sgarCheckEs[0]), "Latin American Spanish table");
+    CheckTable("itIT", sgarCheckIt, sizeof(sgarCheckIt) / sizeof(sgarCheckIt[0]), "Italian table");
+    CheckTable("ptBR", sgarCheckPt, sizeof(sgarCheckPt) / sizeof(sgarCheckPt[0]), "Portuguese table");
+    CheckTable("plPL", sgarCheckPl, sizeof(sgarCheckPl) / sizeof(sgarCheckPl[0]), "Polish table");
     g_language = nullptr;
     Check(strcmp(D3UiLanguageCode(), "enUS") == 0, "Unknown locale falls back to enUS");
 

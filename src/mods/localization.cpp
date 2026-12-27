@@ -37,17 +37,63 @@ struct UiLanguage
 static const UiPair sgarRussian[] = {
 #include "localization_ru.inc"
 };
+static const UiPair sgarPolish[] = {
+#include "localization_pl.inc"
+};
+static const UiPair sgarGerman[] = {
+#include "localization_de.inc"
+};
+static const UiPair sgarFrench[] = {
+#include "localization_fr.inc"
+};
+static const UiPair sgarSpanish[] = {
+#include "localization_es.inc"
+};
+static const UiPair sgarItalian[] = {
+#include "localization_it.inc"
+};
+static const UiPair sgarPortuguese[] = {
+#include "localization_pt.inc"
+};
 #undef D3UI
 
 // Setting-specific value labels whose shared English word translates differently.
 static const UiValuePair sgarRussianValues[] = {
     {"map_overlay_zoom", "Close", "Близко"},
 };
-
-const UiLanguage sgarLanguages[] = {
-    {"ru", sgarRussian, sizeof(sgarRussian) / sizeof(sgarRussian[0]),
-     sgarRussianValues, sizeof(sgarRussianValues) / sizeof(sgarRussianValues[0])},
+static const UiValuePair sgarPolishValues[] = {
+    {"map_overlay_zoom", "Close", "Blisko"},
 };
+static const UiValuePair sgarGermanValues[] = {
+    {"map_overlay_zoom", "Close", "Nah"},
+};
+static const UiValuePair sgarFrenchValues[] = {
+    {"map_overlay_zoom", "Close", "Proche"},
+};
+static const UiValuePair sgarSpanishValues[] = {
+    {"map_overlay_zoom", "Close", "Cerca"},
+};
+static const UiValuePair sgarItalianValues[] = {
+    {"map_overlay_zoom", "Close", "Vicino"},
+};
+static const UiValuePair sgarPortugueseValues[] = {
+    {"map_overlay_zoom", "Close", "Perto"},
+};
+
+#define D3UI_LANG(Prefix, Table, Values) {Prefix, Table, sizeof(Table) / sizeof(Table[0]), Values, sizeof(Values) / sizeof(Values[0])}
+#define D3UI_LANG_EN { "en", nullptr, 0, nullptr, 0 }
+const UiLanguage sgarLanguages[] = {
+    D3UI_LANG_EN,
+    D3UI_LANG("ru", sgarRussian, sgarRussianValues),
+    D3UI_LANG("pl", sgarPolish, sgarPolishValues),
+    D3UI_LANG("de", sgarGerman, sgarGermanValues),
+    D3UI_LANG("fr", sgarFrench, sgarFrenchValues),
+    D3UI_LANG("es", sgarSpanish, sgarSpanishValues),
+    D3UI_LANG("it", sgarItalian, sgarItalianValues),
+    D3UI_LANG("pt", sgarPortuguese, sgarPortugueseValues),
+};
+#undef D3UI_LANG
+#undef D3UI_LANG_EN
 
 bool sMatchesLanguage(const char * szCode, const char * szPrefix)
 {

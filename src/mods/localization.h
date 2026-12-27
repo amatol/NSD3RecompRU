@@ -1,11 +1,12 @@
 // The text language of the settings rows and the F10 overlay menu.
 //
 // The game's own text language comes from D3TextLanguage() (src/mods/language_packs.cpp):
-// its text locale, not the spoken one, so a Switch copy running in Russian shows the mods'
-// menus in Russian and one running in English shows them in English. Every language is a
-// table of English source strings and their translation (localization_ru.inc for Russian);
-// a string with no entry in the active language stays in English. To add a language, add
-// its table to localization.cpp; D3TextLanguage() returns its game code (as "ruRU").
+// its text locale, not the spoken one, so a copy running in Russian shows the mods' menus in
+// Russian and one running in German shows them in German. Every language is a table of
+// English source strings and their translation (localization_<lang>.inc; English itself
+// keeps the source strings, and a string with no entry in the active language stays in
+// English). To add a language, add its table to localization.cpp; D3TextLanguage() returns
+// its game code (as "ruRU").
 #pragma once
 
 #ifdef __cplusplus
