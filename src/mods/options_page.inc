@@ -1511,7 +1511,14 @@ static void sSetModsTitle(bool bMods)
         s_sOriginalTitle = sCurrent;
         s_bSavedTitle = true;
     }
-    tText.SetText(bMods ? D3UiLocalize("Mods") : s_sOriginalTitle, FALSE);
+    if (bMods)
+    {
+        tText.SetText(D3UiLocalize("Mods"), FALSE);
+    }
+    else
+    {
+        tText.SetText(s_sOriginalTitle, FALSE);
+    }
 }
 
 // The Mods entries on the main and pause menus open the game's Options screen, then this
