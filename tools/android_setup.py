@@ -307,12 +307,12 @@ class Android:
     def native(self, abi):
         build = self.home / f"build-{abi}"
         mark = build / ".release"
-        wanted = f"{self.rel.release_text()}\n{self.folder}\n"
-        if build.exists() and not (mark.exists() and mark.read_text() == wanted):
-            self.say(f"A new release or copy: building afresh in {build}.")
+        wanted = self.rel.build_mark(f"{self.rel.release_text()}\n{self.folder}")
+        if build.exists() and not self.rel.same_build(mark, wanted):
+            self.say(f"A new release or copy, or the release is in another folder: building afresh in {build}.")
             shutil.rmtree(build)
         build.mkdir(parents=True, exist_ok=True)
-        mark.write_text(wanted)
+        mark.write_text(wanted, encoding="utf-8")
         decomp = self.data / "decomp"
         configure = ["cmake", "--preset", PRESETS[abi], "-B", build] if not self.mp.cache_text(build) else \
             ["cmake", "-B", build]
