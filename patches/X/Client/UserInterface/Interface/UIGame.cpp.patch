@@ -1,0 +1,27 @@
+# Patches to the decomp's src/X/Client/UserInterface/Interface/UIGame.cpp (docs/PATCHES.md).
+
+# Monster levels (setting monster_levels, asked for in issue 511): the target bar shows the
+# monster's own level after its name. The server sends Level with a monster's hit points, so a
+# guest sees the real one too.
+@@ patch mod
+@@ find
+        usName = MonsterGetName(ptACD, FALSE);
+
+        SNOName tMonsterSNOName;
+@@ replace
+        usName = MonsterGetName(ptACD, FALSE);
+        if (d3_mod_on("monster_levels") && ptACD->AttributesGetInt(ATTRIBUTE_LEVEL) > 0)
+            usName += CRefString().Format(" (%d)", ptACD->AttributesGetInt(ATTRIBUTE_LEVEL));
+
+        SNOName tMonsterSNOName;
+@@ end
+
+# A nemesis sets its bar's name again, further down.
+@@ patch mod
+@@ find
+            tTextMonsterHPBar.SetText(sAvengerName, FALSE);
+@@ replace
+            if (d3_mod_on("monster_levels") && ptACD->AttributesGetInt(ATTRIBUTE_LEVEL) > 0)
+                sAvengerName += CRefString().Format(" (%d)", ptACD->AttributesGetInt(ATTRIBUTE_LEVEL));
+            tTextMonsterHPBar.SetText(sAvengerName, FALSE);
+@@ end

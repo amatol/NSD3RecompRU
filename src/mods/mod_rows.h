@@ -416,6 +416,7 @@ static const char * const kD3ModHudRows[][3] = {
     {"Map Overlay", "page Map", "A see-through map that stays on screen while you play."},
     {"Xbox Controller Buttons", "on xbox_art", "Plain Xbox button letters on the skill bar and Skills menu."},
     {"PC Fonts", "on pc_fonts", "PC-style fonts for enemy names, damage and pickup text. (WIP)"},
+    {"Monster Levels", "on monster_levels", "Show a monster's level after its name, on the bar at the top of the screen."},
     {"Anointed Item Level", "on anointed_item_level", "Show the real required level under Anointed."},
     {"Item Durability", "on item_durability", "Always show durability in item details, not only when an item is nearly broken."},
     {"Compact Inventory", "on compact_inventory", "Show five rows in the inventory instead of four."},

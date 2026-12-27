@@ -44,6 +44,7 @@ corruption and the developer keys.
     has fallen behind catches up.
   - Low-level heroes in a shared game aren't raised to the highest hero's level. The host's
     setting counts; guests' corner display shows the game's level, not the zone's.
+  - **Monster Levels** on the User Interface page shows each monster's own level beside its name.
   - To change levels, edit `zone_levels.txt` in the save folder. The game writes it the first
     time you play with this on, with every built-in level in it. `Fields of Misery = 14` sets
     one zone by its name in your game's language, and `Fields of Misery = 0` gives it the
