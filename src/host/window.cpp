@@ -91,6 +91,7 @@ const int kPlayers = 4;
 SDL_GameController * g_controllers[kPlayers];  // by player
 SDL_GameController *& g_controller = g_controllers[0];
 d3_controller_slots g_controllerSlots;
+bool g_padPressed;  // a controller button was pressed, so its player may be in the game
 bool g_started;
 bool g_quit;
 
@@ -591,7 +592,8 @@ void NoteControllerKeys()
 }
 
 // Gives each free player a controller that is attached and not yet anyone's, matching
-// remembered controller keys to their saved player slots (controllers.txt).
+// remembered controller keys to their saved player slots (controllers.txt). SDL reports some
+// controllers a moment after the first, so until a button is pressed everyone is seated again.
 void OpenControllers()
 {
     struct PendingPad {
@@ -602,6 +604,23 @@ void OpenControllers()
     const char * keyPtrs[16];
     int count = 0;
 
+    SDL_GameController * before[kPlayers];
+    memcpy(before, g_controllers, sizeof before);
+    if (!g_padPressed)
+    {
+        for (SDL_GameController *& c : g_controllers)
+        {
+            if (c)
+            {
+                pending[count].ctrl = c;
+                ControllerKey(c, pending[count].key, sizeof pending[count].key);
+                keyPtrs[count] = pending[count].key;
+                count++;
+                c = nullptr;
+            }
+        }
+    }
+
     for (int i = 0; i < SDL_NumJoysticks() && count < 16; i++)
     {
         if (!SDL_IsGameController(i))
@@ -610,7 +629,7 @@ void OpenControllers()
         }
         SDL_JoystickID id = SDL_JoystickGetDeviceInstanceID(i);
         bool taken = false;
-        for (SDL_GameController * c : g_controllers)
+        for (SDL_GameController * c : before)
         {
             taken = taken || (c && SDL_JoystickInstanceID(SDL_GameControllerGetJoystick(c)) == id);
         }
@@ -648,6 +667,10 @@ void OpenControllers()
                 continue;
             }
             g_controllers[p] = pending[k].ctrl;
+            if (before[p] == g_controllers[p])
+            {
+                continue;
+            }
             fprintf(stderr, "controller: player %d: %s (%s)\n", p + 1,
                     SDL_GameControllerName(g_controllers[p]),
                     pending[k].key[0] ? pending[k].key : "no key");
@@ -1878,6 +1901,9 @@ int d3_window_pump(void)
                     QueueMouse(D3_MOUSE_UP, b, 0, x, y);
                 }
             }
+            break;
+        case SDL_CONTROLLERBUTTONDOWN:
+            g_padPressed = true;
             break;
         case SDL_CONTROLLERDEVICEADDED:
             OpenControllers();

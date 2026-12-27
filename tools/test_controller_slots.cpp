@@ -187,6 +187,29 @@ int main()
         CHECK(slots[1] == 0);
     }
 
+    // 8. Player 2's pad is found first and plays as player 1; player 1's pad, connected later in
+    //    the game, takes the next free slot, not player 3's.
+    {
+        d3_controller_slots_reset(&state);
+        const int occ1[4] = {0, 0, 0, 0};
+        const char * keys1[] = {"serial:aa"};
+        int slots1[1] = {-1};
+        d3_controller_slots_assign(&state, dir.c_str(), occ1, keys1, 1, slots1);
+        CHECK(slots1[0] == 0);
+        const int occ2[4] = {1, 0, 0, 0};
+        const char * keys2[] = {"serial:bb"};
+        int slots2[1] = {-1};
+        d3_controller_slots_assign(&state, dir.c_str(), occ2, keys2, 1, slots2);
+        CHECK(slots2[0] == 1);
+
+        // Before anyone has pressed a button, the window seats both again: each gets its own.
+        const char * keys3[] = {"serial:aa", "serial:bb"};
+        int slots3[2] = {-1, -1};
+        d3_controller_slots_assign(&state, dir.c_str(), occ1, keys3, 2, slots3);
+        CHECK(slots3[0] == 1);
+        CHECK(slots3[1] == 0);
+    }
+
     RemoveTempDir(dir);
     if (g_failures)
     {
