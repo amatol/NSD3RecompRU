@@ -40,3 +40,12 @@ void UnlockCrafter(VACDID idActorPlayer, CrafterType eCrafterType)
 @@ replace
             tEvalData.EvaluateEvent(ptPlayer, Achievement::ACH_EVENT_PLAYER_COMPLETED_TIERED_RIFT, 1, (uint32)sub_71007b5e70()); { void D3ModStatsGreaterRift(Player *, int, int); D3ModStatsGreaterRift(ptPlayer, riftLevel, millisecondsElapsed); }
 @@ end
+
+# Fixed monster levels (setting zone_levels, issue 511; src/mods/zone_levels.cpp): rewards
+# scripts give have no experience bonus for the difficulty.
+@@ patch mod
+@@ find
+        nXPGranted = Math::FloatToInt(nXPGranted * (1.0f + flXPBonusFromHandicap));
+@@ replace
+        float D3ModZoneDifficultyXp(float); nXPGranted = Math::FloatToInt(nXPGranted * (1.0f + D3ModZoneDifficultyXp(flXPBonusFromHandicap)));
+@@ end

@@ -39,3 +39,27 @@ uint64 D3ModExperience(uint64); BOOL fAwardedToPlayer = sExperienceGrantToACD(tA
             }
             }
 @@ end
+
+# Fixed monster levels (setting zone_levels, issue 511; src/mods/zone_levels.cpp): no
+# experience bonus for the difficulty, and a monster above the hero is worth more than one at
+# the hero's own level.
+@@ patch mod
+@@ find
+tACDPlayer.AttributesGetFloat(FastAttribKey(ATTRIBUTE_EXPERIENCE_BONUS_PCT_HANDICAP))
+@@ replace
+D3ModZoneDifficultyXp(tACDPlayer.AttributesGetFloat(FastAttribKey(ATTRIBUTE_EXPERIENCE_BONUS_PCT_HANDICAP)))
+@@ end
+
+@@ patch mod
+@@ find
+            float flPlayerLevelXP = GetMonsterLevelAttribute(nPlayerLevel, SNO_NONE, 58);
+@@ replace
+            float flPlayerLevelXP = GetMonsterLevelAttribute(D3ModZoneXpLevel(nPlayerLevel, nVictimLevel), SNO_NONE, 58);
+@@ end
+
+@@ patch mod
+@@ find
+static const int32 LEVEL_DIFFERENCE_TO_GET_ADDITIVE_BONUSES = -5;
+@@ replace
+static const int32 LEVEL_DIFFERENCE_TO_GET_ADDITIVE_BONUSES = -5; float D3ModZoneDifficultyXp(float); int32 D3ModZoneXpLevel(int32, int32);
+@@ end

@@ -41,6 +41,7 @@ RActorID LocalPlayerRActorGet();
 CRefString LevelAreaGetLocalizedName(SNO snoLevelArea);
 int32 GameGetHandicapLevel();
 int32 GameGetMonsterLevel();
+int32 D3ModZoneLevelShown(SNO snoLevelArea, int32 nLevel);  // src/mods/zone_levels.cpp
 extern const UIID cgUIIDNormalLayer;
 extern UIID UIWND_PAUSE_CONSOLE;
 extern UIID UILIST_PAUSE_CONSOLE;
@@ -508,6 +509,7 @@ void UpdateForHireling(
         }
         if (UI_TestID(s_idCornerInfo)) {
             UIText & tInfo = UI_GetTextFromID(s_idCornerInfo);
+            const int32 nLevelShown = D3ModZoneLevelShown(RActorGetLevelArea(LocalPlayerRActorGet()), GameGetMonsterLevel());
             char szTimeShown[32];
             snprintf(szTimeShown, sizeof szTimeShown, "%s", szTime);
             if (d3_mod_on("pcf_corner_show_time")) {
@@ -518,10 +520,10 @@ void UpdateForHireling(
                              nHour >= 12 ? "PM" : "AM");
                 }
                 tInfo.SetText(CRefString().Format("%s (%d) %s", sDiff.str(),
-                                                  GameGetMonsterLevel(), szTimeShown), FALSE);
+                                                  nLevelShown, szTimeShown), FALSE);
             } else {
                 tInfo.SetText(CRefString().Format("%s (%d)", sDiff.str(),
-                                                  GameGetMonsterLevel()), FALSE);
+                                                  nLevelShown), FALSE);
             }
             const RGBAColor rgbaGold = FontGetColorForFontSpecifier(FONTCOLOR_PALEYELLOW, FALSE);
             tInfo.SetTextColor(RGBAColor(rgbaGold.r, (uint8)((rgbaGold.g + 255) / 2),

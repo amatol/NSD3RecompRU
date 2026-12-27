@@ -477,6 +477,8 @@ static const char * const kD3ModGameplayRows[][3] = {
      "Multiplies all experience. None stops it, so the hero stays at their level and paragon level."},
     {"Monster density", "set monster_density 1=normal|2=x2|3=x3|5=x5|10=x10",
      "Packs of ordinary monsters have this many times as many monsters. Applies to parts of the map you haven't reached yet."},
+    {"Fixed monster levels", "set zone_levels 0=off|campaign=campaign|all=campaign and Adventure",
+     "Each zone's monsters have a set level, as in Diablo 2. Difficulty gives no extra experience. zone_levels.txt changes the levels."},
     {"One-hit kills", "on one_hit_kill",
      "Any hit from your side kills a monster. Bosses still change phase in order."},
     {"Unlimited resource", "on unlimited_resource",

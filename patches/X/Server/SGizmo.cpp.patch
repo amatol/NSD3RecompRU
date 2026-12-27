@@ -67,3 +67,12 @@
     }
     if(ptPlayerOwner && (ptPlayerOperator->idGameConnection == ptPlayerOwner->idGameConnection))
 @@ end
+
+# Fixed monster levels (setting zone_levels, issue 511; src/mods/zone_levels.cpp): loot
+# lying in a scene rolls at its zone's level.
+@@ patch mod
+@@ find
+    int32 nLevelAreaLevel = GameGetMonsterLevel();
+@@ replace
+    int32 D3ModZoneLevelAt(SNO, int32); int32 nLevelAreaLevel = D3ModZoneLevelAt(tSCD.tSceneSpec.arSnoLevelAreas[0], -1); if (nLevelAreaLevel == -1) nLevelAreaLevel = GameGetMonsterLevel();
+@@ end

@@ -774,6 +774,8 @@ endif()
 set(D3_MOD_CHEATS "" CACHE STRING "Mod: the cheat keys F1 (level cap) and F2 (+100 paragon); 1 to turn on, empty for off")
 list(APPEND D3_DECOMP_SOURCES "${PROJECT_SOURCE_DIR}/src/mods/language_packs.cpp")
 list(APPEND D3_DECOMP_SOURCES "${PROJECT_SOURCE_DIR}/src/mods/cheats.cpp")
+# Fixed monster levels per zone (setting zone_levels, issue 511).
+list(APPEND D3_DECOMP_SOURCES "${PROJECT_SOURCE_DIR}/src/mods/zone_levels.cpp")
 # Mod scripts (issue 73): players' Lua scripts in <save>/scripts, run from the cheats' server
 # update (src/mods/scripts.cpp, docs/mods/SCRIPTS.md). The examples in docs/scripts/ are built
 # in as text, written to <save>/scripts/examples/ the first time the folder is made.
