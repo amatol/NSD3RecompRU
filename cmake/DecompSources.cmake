@@ -1880,6 +1880,246 @@ d3_patch_source_lines("X/Common/Items.cpp"
     [=[    if (nLegendaryItemLevel != 0 && !ItemIsCrafted(tACDItem))]=]
     [=[    if (nLegendaryItemLevel != 0 && (!ItemIsCrafted(tACDItem) || tACDItem.AttributesGetInt(ATTRIBUTE_ITEM_LEGENDARY_ITEM_BASE_ITEM) != GBID_NONE))]=])
 
+# Reworked enchanting, enchants from a list, and Ramaladni's Gift on items with sockets
+# (settings enchant_rework, enchant_list and gift_sockets; issue 599). src/mods/enchanting.cpp
+# says how an item keeps more than the game's one enchant. What an item already has stays
+# whatever the settings, so these patches to how items are made and shown always act:
+#  - ItemGenerateCommon reads the item's other enchants and extra sockets, leaves out the
+#    properties they replace (their dice are still thrown, as the game does for its own enchant)
+#    and adds the new ones, then the sockets; ItemSocketCountFromGenerator counts the same;
+#  - the item's description marks them as enchanted and shows the new properties' ranges.
+set(_enchanting_h "#include \"${PROJECT_SOURCE_DIR}/src/mods/enchanting.h\"")
+# Kind: mod.
+d3_patch_source_lines("X/Common/Items.cpp"
+    [=[// RareItemName is declared in Items.h.]=]
+    "${_enchanting_h}")
+# Kind: mod.
+d3_patch_source_lines("X/Common/Items.cpp"
+    [=[        BOOL bSimulateOnly = !bIsReplacementAffix && gbidAffix == gbidRerolledAffix && dwEnchantedAffixSeed != 0;]=]
+    [=[        BOOL bSimulateOnly = !bIsReplacementAffix && ((gbidAffix == gbidRerolledAffix && dwEnchantedAffixSeed != 0) || D3ModEnchantReplaced(tACD, tACD.listIdentifiedAffixGBIDs.Count()));]=])
+# Kind: mod.
+d3_patch_source_lines("X/Common/Items.cpp"
+    [=[    for (int32 i = 0; i < nAffixesCount; i++)
+    {
+        if (tGenerator.base_affixes(i) != GBID_NONE)]=]
+    [=[    D3ModEnchantLoad(tACD, tGenerator); for (int32 i = 0; i < nAffixesCount; i++)
+    {
+        if (tGenerator.base_affixes(i) != GBID_NONE)]=])
+# Kind: mod.
+d3_patch_source_lines("X/Common/Items.cpp"
+    [=[    GBID gbidEnchantReplacementAffix = ItemGetEnchantedAffixNew(tACD);]=]
+    [=[    for (int32 nD3Slot = 0; dwAddAffixFlag && nD3Slot < D3_ENCHANT_MAX_PROPERTIES; nD3Slot++) { GBID gbidD3New; uint32 dwD3Seed; if (D3ModEnchantReplaced(tACD, nD3Slot, &gbidD3New, &dwD3Seed)) { RNG tD3RNG = tItemRNG; RandSetSeed_Internal(tItemRNG, dwD3Seed); ItemsAddItemAffixGBID(tACD, gbidD3New, dwAddAffixFlag, eIQL, TRUE, arAffixSpecificAttributes); tItemRNG = tD3RNG; } } GBID gbidEnchantReplacementAffix = ItemGetEnchantedAffixNew(tACD);]=])
+# Kind: mod.
+d3_patch_source_lines("X/Common/Items.cpp"
+    [=[    if (tGenerator.cube_enchanted_gem_rank() >= 0 &&]=]
+    [=[    { const int32 nD3Sockets = tACD.AttributesGetInt(ATTRIBUTE_SOCKETS); if (D3ModEnchantSocketTotal(tACD, nD3Sockets) != nD3Sockets) sSetItemAttribute(tACD, ATTRIBUTE_SOCKETS, D3ModEnchantSocketTotal(tACD, nD3Sockets)); } if (tGenerator.cube_enchanted_gem_rank() >= 0 &&]=])
+# Kind: mod.
+d3_patch_source_lines("X/Common/Items.cpp"
+    [=[        return ItemGetMaxNumberOfSocketsFromGBID(tGenerator.gb_handle().gbid());]=]
+    [=[        return D3ModEnchantSocketTotal(tGenerator, ItemGetMaxNumberOfSocketsFromGBID(tGenerator.gb_handle().gbid()));]=])
+# Kind: mod.
+d3_patch_source_lines("X/Common/Items.cpp"
+    [=[    for (int32 i = 0; i < nAffixesCount; i++)
+    {
+        if (tGenerator.base_affixes(i) == GBID_NONE)
+            continue;]=]
+    [=[    for (int32 i = 0, nD3Slot = 0; i < nAffixesCount; i++)
+    {
+        if (tGenerator.base_affixes(i) == GBID_NONE || D3ModEnchantReplaced(tGenerator, nD3Slot++))
+            continue;]=])
+# Kind: mod.
+d3_patch_source_lines("X/Common/Items.cpp"
+    [=[        uSocketCount += ItemAffixGetNumSockets(tGenerator.gb_handle().gbid(), tGenerator.enchanted_affix_new());
+    return uSocketCount;]=]
+    [=[        uSocketCount += ItemAffixGetNumSockets(tGenerator.gb_handle().gbid(), tGenerator.enchanted_affix_new());
+    return D3ModEnchantSocketTotal(tGenerator, uSocketCount);]=])
+# Kind: mod.
+d3_patch_source_lines("X/Common/Items.cpp"
+    [=[            if (tInfo.bLinkedToCubePower)
+            {]=]
+    [=[            for (int32 k = 0; k < 3 && !bIsEnchanted; k++) bIsEnchanted = tInfo.arKey[k] != FastAttribKey(ATTRIBUTE_NONE) && D3ModEnchantIsExtraKey(tACD, tInfo.arKey[k].nValue); if (tInfo.bLinkedToCubePower)
+            {]=])
+# Kind: mod.
+d3_patch_source_lines("X/Common/Items.cpp"
+    [=[            CRefString usPrefix = sLinePrefix;
+
+            if (gbidEnchantedAffix != GBID_NONE)]=]
+    [=[            CRefString usPrefix = sLinePrefix; if (ptACDItem && D3ModEnchantIsExtraKey(*ptACDItem, tKey.nValue)) usPrefix = "{icon:enchanted} ";
+
+            if (gbidEnchantedAffix != GBID_NONE)]=])
+# Kind: mod.
+d3_patch_source_lines("X/Common/Items.cpp"
+    [=[            GBID gbidAffix = tACD.listIdentifiedAffixGBIDs.GetNext(pos);
+            if (gbidAffix == gbidEnchantedAffixOld)
+            {
+                continue;
+            }
+]=]
+    [=[            GBID gbidAffix = tACD.listIdentifiedAffixGBIDs.GetNext(pos);
+            if (gbidAffix == gbidEnchantedAffixOld)
+            {
+                continue;
+            } gbidAffix = D3ModEnchantEffective(tACD, gbidAffix);
+]=])
+# Ramaladni's Gift (gift_sockets): on an item with sockets it adds one, up to three, and the gems
+# stay in. On one without it does what the game does. It goes on every item type that can have a
+# socket, as with sockets_everywhere above, whose text this patch finds.
+# Kind: mod.
+d3_patch_source_lines("X/Common/Items.cpp"
+    [=[SLOT_PLAYER_LEFT_HAND) && !d3_mod_on("sockets_everywhere"))]=]
+    [=[SLOT_PLAYER_LEFT_HAND) && !d3_mod_on("sockets_everywhere") && !D3ModGiftSockets())]=])
+# Kind: mod.
+d3_patch_source_lines("X/Common/Items.cpp"
+    [=[    if (ItemHasSockets(tACDItemTarget))
+        return GAMEERROR_IARESULT_ALREADY_SOCKETED;]=]
+    [=[    if (ItemHasSockets(tACDItemTarget) && !D3ModGiftCanAddTo(tACDItemTarget))
+        return GAMEERROR_IARESULT_ALREADY_SOCKETED;]=])
+# The bag's own screen for the gift asks once more, by itself, whether the item has no sockets.
+# Kind: mod.
+if(D3_DECOMP_TARGETED_USE)
+    d3_patch_source_lines("X/Common/Items.cpp"
+        [=[tACDItem.hGB.eType == GB_ITEMS && tACDItem.AttributesGetInt(ATTRIBUTE_SOCKETS) == 0;]=]
+        [=[tACDItem.hGB.eType == GB_ITEMS && (tACDItem.AttributesGetInt(ATTRIBUTE_SOCKETS) == 0 || D3ModGiftCanAddTo(tACDItem));]=])
+endif()
+# The server's half of the Mystic: D3_ENCHANT_ADD stands for a property to add, the others the
+# item has are what it really has now, and the offers may be many (enchanting_server.inc).
+# Kind: mod.
+d3_patch_source_lines("X/Server/Crafting/SItemCrafting.cpp"
+    "GBID ItemGetEnchantedAffixOld(const ActorCommonData & tACDItem);  // X/Common/Items.cpp:5289
+
+"
+    "GBID ItemGetEnchantedAffixOld(const ActorCommonData & tACDItem);  // X/Common/Items.cpp:5289
+${_enchanting_h}
+int32 D3EnchantOffer(Player &, const LootSpecifier &, const GBHandleList &, int32); void D3EnchantSend(Player &, const PlayerList &, EnchantAffixChooseMessage &); const EnchantAffixChoice & D3EnchantChoice(const Player &, int32); GBID D3EnchantPlaceholder(const Player &, const ActorCommonData &, GBID);")
+# Kind: mod.
+d3_patch_source_lines("X/Server/Crafting/SItemCrafting.cpp"
+    [=[    if (ItemIsAffixInherent(*ptACDItem, gbidAffixToReroll, TRUE))]=]
+    [=[    const bool bD3Add = gbidAffixToReroll == D3_ENCHANT_ADD; if (bD3Add ? !D3ModEnchantCanAdd(*ptACDItem) : ItemIsAffixInherent(*ptACDItem, gbidAffixToReroll, TRUE))]=])
+# Kind: mod.
+d3_patch_source_lines("X/Server/Crafting/SItemCrafting.cpp"
+    [=[    if (ItemHasEnchantedAffix(*ptACDItem) && ItemGetEnchantedAffixOld(*ptACDItem) != gbidAffixToReroll)]=]
+    [=[    if (!D3ModEnchantRework() && ItemHasEnchantedAffix(*ptACDItem) && ItemGetEnchantedAffixOld(*ptACDItem) != gbidAffixToReroll)]=])
+# Kind: mod.
+d3_patch_source_lines("X/Server/Crafting/SItemCrafting.cpp"
+    [=[            tLootSpecifier.AddAffix(gbidAffix);]=]
+    [=[            tLootSpecifier.AddAffix(D3ModEnchantEffective(*ptACDItem, gbidAffix));]=])
+# Kind: mod.
+d3_patch_source_lines("X/Server/Crafting/SItemCrafting.cpp"
+    [=[    if (!bAffixValid)]=]
+    [=[    if (!bAffixValid && !bD3Add)]=])
+# Kind: mod.
+d3_patch_source_lines("X/Server/Crafting/SItemCrafting.cpp"
+    [=[    ScopedItemAffixLockR pdefAffix(gbidAffixToReroll);]=]
+    [=[    ScopedItemAffixLockR pdefAffix(bD3Add ? ptACDItem->listIdentifiedAffixGBIDs.GetHead() : gbidAffixToReroll);  // to add: any one, unused]=])
+# Kind: mod.
+d3_patch_source_lines("X/Server/Crafting/SItemCrafting.cpp"
+    [=[            if (gbidLegendaryAffixFamily != GBID_NONE &&
+                pdefItem->bUseLegendaryAllowedTypes[i] &&]=]
+    [=[            if (!bD3Add && gbidLegendaryAffixFamily != GBID_NONE &&
+                pdefItem->bUseLegendaryAllowedTypes[i] &&]=])
+# Kind: mod.
+d3_patch_source_lines("X/Server/Crafting/SItemCrafting.cpp"
+    [=[    if (pdefAffix->eAffixGroup == AFFIXGROUP_MAJOR)]=]
+    [=[    if (D3ModEnchantRework()) {} else if (pdefAffix->eAffixGroup == AFFIXGROUP_MAJOR)]=])
+# Kind: mod.
+d3_patch_source_lines("X/Server/Crafting/SItemCrafting.cpp"
+    [=[    int32 nOriginalAffixFrequencyWeight = LootGetAffixFrequencyWeight(pdefAffix, &tLootSpecifier);]=]
+    [=[    int32 nOriginalAffixFrequencyWeight = bD3Add ? 0 : LootGetAffixFrequencyWeight(pdefAffix, &tLootSpecifier);]=])
+# Kind: mod.
+d3_patch_source_lines("X/Server/Crafting/SItemCrafting.cpp"
+    [=[    ConsoleScopedOverrideRNG overrideRNG(ptACDItem->AttributesGetInt(ATTRIBUTE_ENCHANTED_AFFIX_COUNT) +]=]
+    [=[    ConsoleScopedOverrideRNG overrideRNG((bD3Add ? (int32)RandGetDWord(SGameGlobalsGet().rng) : 0) + ptACDItem->AttributesGetInt(ATTRIBUTE_ENCHANTED_AFFIX_COUNT) +]=])
+# Kind: mod.
+d3_patch_source_lines("X/Server/Crafting/SItemCrafting.cpp"
+    [=[    while (nCount < 3)]=]
+    [=[    while (!D3ModEnchantList() && nCount < 3)]=])
+# Kind: mod.
+d3_patch_source_lines("X/Server/Crafting/SItemCrafting.cpp"
+    [=[    if (nCount < 2)]=]
+    [=[    if (D3EnchantOffer(tPlayer, tLootSpecifier, lstReplacementAffixes, nCount) < 2)]=])
+# Kind: mod.
+d3_patch_source_lines("X/Server/Crafting/SItemCrafting.cpp"
+    [=[    if (!ItemHasEnchantedAffix(*ptACDItem))
+    {
+        ptACDItem->AttributesSetInt(ATTRIBUTE_ENCHANTED_AFFIX_OLD, gbidAffixToReroll);]=]
+    [=[    if (bD3Add && !ItemHasEnchantedAffix(*ptACDItem)) {} else if (!ItemHasEnchantedAffix(*ptACDItem))
+    {
+        ptACDItem->AttributesSetInt(ATTRIBUTE_ENCHANTED_AFFIX_OLD, gbidAffixToReroll);]=])
+# Kind: mod.
+d3_patch_source_lines("X/Server/Crafting/SItemCrafting.cpp"
+    [=[    MessageSendToClient(listDestPlayers, SMSG_CHOOSE_ENCHANT_AFFIX, &tMessage, sizeof(tMessage));]=]
+    [=[    D3EnchantSend(tPlayer, listDestPlayers, tMessage);]=])
+# Kind: mod.
+d3_patch_source_lines("X/Server/Crafting/SItemCrafting.cpp"
+    [=[    if (!bValidReplacedAffix)]=]
+    [=[    if (!bValidReplacedAffix && !(gbidRemovedBaseAffix == D3_ENCHANT_ADD && D3ModEnchantCanAdd(*ptACDItem)))]=])
+# Kind: mod.
+d3_patch_source_lines("X/Server/Crafting/SItemCrafting.cpp"
+    [=[    GBID gbidAffixChoice = tPlayer.tVendorData.tEnchantAffixChoices[nAffixChoice].gbidAffix;
+    uint32 dwAffixSeed = tPlayer.tVendorData.tEnchantAffixChoices[nAffixChoice].dwSeed;]=]
+    [=[    GBID gbidAffixChoice = D3EnchantChoice(tPlayer, nAffixChoice).gbidAffix;
+    uint32 dwAffixSeed = D3EnchantChoice(tPlayer, nAffixChoice).dwSeed;]=])
+# Kind: mod.
+d3_patch_source_lines("X/Server/Crafting/SItemCrafting.cpp"
+    [=[            int32 nSocketsDelta = ItemAffixGetNumSockets(ptACDItem->hGB.gbid, gbidAffixChoice) -
+                                  ItemAffixGetNumSockets(ptACDItem->hGB.gbid, gbidAffixToBeReplaced);]=]
+    [=[            gbidAffixToBeReplaced = D3ModEnchantEffective(*ptACDItem, gbidRemovedBaseAffix); int32 nSocketsDelta = ItemAffixGetNumSockets(ptACDItem->hGB.gbid, gbidAffixChoice) -
+                                  (gbidAffixToBeReplaced == GBID_NONE ? 0 : ItemAffixGetNumSockets(ptACDItem->hGB.gbid, gbidAffixToBeReplaced));]=])
+# Kind: mod.
+d3_patch_source_lines("X/Server/Crafting/SItemCrafting.cpp"
+    [=[        tGenerator.set_enchanted_affix_old(gbidRemovedBaseAffix);]=]
+    [=[        { const GBID gbidD3Place = D3EnchantPlaceholder(tPlayer, *ptACDItem, gbidAffixChoice); if (gbidD3Place == GBID_NONE && gbidRemovedBaseAffix == D3_ENCHANT_ADD) return; D3ModEnchantPrepare(tGenerator, gbidRemovedBaseAffix, gbidD3Place); } tGenerator.set_enchanted_affix_old(gbidRemovedBaseAffix);]=])
+# Kind: mod.
+d3_patch_source_lines("X/Server/Crafting/SItemCrafting.cpp"
+    [=[        tGenerator.set_enchanted_affix_count(ptACDItem->AttributesGetInt(ATTRIBUTE_ENCHANTED_AFFIX_COUNT));]=]
+    [=[        tGenerator.set_enchanted_affix_count(Math::Max(ptACDItem->AttributesGetInt(ATTRIBUTE_ENCHANTED_AFFIX_COUNT), 1));]=])
+# Kind: mod.
+d3_patch_source("X/Server/Crafting/SItemCrafting.cpp" --append "#include \"${PROJECT_SOURCE_DIR}/src/mods/enchanting_server.inc\"")
+# The price from a list, for the server and the Mystic's screen alike.
+# Kind: mod.
+d3_patch_source_lines("X/Common/Crafting/ItemCrafting.cpp"
+    [=[    return flCostMultiplier;
+}
+
+int32 ItemCrafting_GetEnchantAffixCost(
+    ActorCommonData & tACDItem)]=]
+    "    return flCostMultiplier;
+}
+${_enchanting_h}
+int32 ItemCrafting_GetEnchantAffixCost(
+    ActorCommonData & tACDItem)")
+# Kind: mod.
+d3_patch_source_lines("X/Common/Crafting/ItemCrafting.cpp"
+    [=[    nCost = (int32)((float)nCost * flItemLevelCostMultiplier * flUseCountCostMultiplier * flCraftedCostMultiplier);]=]
+    [=[    nCost = (int32)((float)nCost * flItemLevelCostMultiplier * flUseCountCostMultiplier * flCraftedCostMultiplier) * D3ModEnchantPrice();]=])
+# Kind: mod.
+d3_patch_source_lines("X/Common/Crafting/ItemCrafting.cpp"
+    [=[    // Inferred clamp: the original returns max(nMaxIngredients, 0) (bic w19, w22, w22, asr #31 on line 1788).]=]
+    [=[    for (int32 i = 0; i < nMaxIngredients; ++i) arOutIngredients[i].nQuantity *= D3ModEnchantPrice();]=])
+# The Mystic's screen: with every property open to a change, an enchanted item shows the same list
+# as any other, and the offers are whatever has arrived. Its lists: UIEnchantCommon.cpp.patch.
+# Kind: mod.
+d3_patch_source_lines("${_ui}/UIConsoleEnchantView.cpp"
+    [=[// line 27
+static inline void sUpdateAffixListItemUI(]=]
+    "${_enchanting_h}
+static inline void sUpdateAffixListItemUI(")
+# Kind: mod.
+d3_patch_source_lines("${_ui}/UIConsoleEnchantView.cpp"
+    [=[    if (m_eState == STATE_WAITING_FOR_ENCHANT_RESPONSE)]=]
+    [=[    if (m_eState == STATE_WAITING_FOR_ENCHANT_RESPONSE && D3ModEnchantCollect(ptMessage->tEnchantAffixChoices, ptMessage->nEnchantAffixChoicesCount))]=])
+# Kind: mod.
+d3_patch_source_lines("${_ui}/UIConsoleEnchantView.cpp"
+    [=[            ptMessage->tEnchantAffixChoices,
+            ptMessage->nEnchantAffixChoicesCount);]=]
+    [=[            D3ModEnchantOffers(),
+            D3ModEnchantOfferCount());]=])
+# Kind: mod.
+d3_patch_source_lines("${_ui}/UIConsoleEnchantView.cpp"
+    [=[    return ptACDItem != NULL && ItemHasEnchantedAffix(*ptACDItem);]=]
+    [=[    return ptACDItem != NULL && ItemHasEnchantedAffix(*ptACDItem) && !D3ModEnchantRework();]=])
+list(APPEND D3_DECOMP_SOURCES "${PROJECT_SOURCE_DIR}/src/mods/enchanting.cpp")
+
 # Shared hooks: decomp files that more than one mod needs are patched once here, to
 # call src/mods/hooks.cpp, which calls each mod in D3_SHARED_HOOKS.
 if(D3_SHARED_HOOKS)

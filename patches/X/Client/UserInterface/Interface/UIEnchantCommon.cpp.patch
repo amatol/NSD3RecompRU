@@ -1,0 +1,75 @@
+# Patches to the decomp's src/X/Client/UserInterface/Interface/UIEnchantCommon.cpp (docs/PATCHES.md).
+
+# Reworked enchanting and enchants from a list (settings enchant_rework and enchant_list, issue
+# 599): the Mystic's lists of properties and offers come from src/mods/enchanting_ui.inc, and the
+# list of possible properties mixes primary and secondary ones and goes by what the item has now.
+@@ patch mod
+@@ find
+struct EnchantAffixChoice {  // size 0x8, X/Common/Items.h
+    GBID gbidAffix;  // 0x00
+    uint32 dwSeed;  // 0x04
+};
+@@ replace
+#include "@PROJECT_SOURCE_DIR@/src/mods/enchanting.h"  // and EnchantAffixChoice, from Player.h
+
+
+
+@@ end
+
+@@ patch mod
+@@ find
+namespace UIEnchant {
+
+
+//----------------------------------------------------------------------------
+void EnumItemAffixes(
+@@ replace
+
+namespace UIEnchant {
+bool D3EnumItemAffixes(ACDID, PlayerClass, AffixInfoArray &); bool D3EnumReplacementItemAffixes(ACDID, PlayerClass, GBID, const EnchantAffixChoice *, int32, AffixInfoArray &, int32 &);
+//----------------------------------------------------------------------------
+void EnumItemAffixes(
+@@ end
+
+@@ patch mod
+@@ find
+    GBID gbidEnchantRerolledAffix = ItemGetEnchantedAffixOld(*ptACDItem);
+@@ replace
+    if (D3EnumItemAffixes(idACDItem, ePlayerClass, arAffixes)) return; GBID gbidEnchantRerolledAffix = ItemGetEnchantedAffixOld(*ptACDItem);
+@@ end
+
+@@ patch mod
+@@ find
+    D3::Items::Generator tBaseGenerator;
+@@ replace
+    if (D3EnumReplacementItemAffixes(idACDItem, ePlayerClass, gbidSelectedAffix, arEnchantAffixChoices, nEnchantAffixChoicesCount, arAffixes, nOutOriginalAffixIndex)) return; D3::Items::Generator tBaseGenerator;
+@@ end
+
+@@ patch mod
+@@ find
+    if (gbidAffixToReplace != GBID_NONE)
+    {
+@@ replace
+    if (gbidAffixToReplace == D3_ENCHANT_ADD)
+    { for (POS pos = ptACDItem->listIdentifiedAffixGBIDs.GetHeadPosition(); pos && tAffixSpecifier.nCurrentAffixesCount < 6;) tAffixSpecifier.arCurrentAffixes[tAffixSpecifier.nCurrentAffixesCount++] = D3ModEnchantEffective(*ptACDItem, ptACDItem->listIdentifiedAffixGBIDs.GetNext(pos)); if (ptACDItem->AttributesGetInt(ATTRIBUTE_CONSUMABLE_ADD_SOCKETS)) tAffixSpecifier.dwFlags |= (1 << VAF_CANT_ADD_SOCKETS); }
+    else if (gbidAffixToReplace != GBID_NONE)
+    {
+@@ end
+
+@@ patch mod
+@@ find
+                    tAffixSpecifier.arCurrentAffixes[tAffixSpecifier.nCurrentAffixesCount] = gbidAffix;
+@@ replace
+                    tAffixSpecifier.arCurrentAffixes[tAffixSpecifier.nCurrentAffixesCount] = D3ModEnchantEffective(*ptACDItem, gbidAffix);
+@@ end
+
+@@ patch mod
+@@ find
+            if (pdefAffixToReplace->eAffixGroup == AFFIXGROUP_MAJOR)
+@@ replace
+            if (D3ModEnchantRework()) {} else if (pdefAffixToReplace->eAffixGroup == AFFIXGROUP_MAJOR)
+@@ end
+
+@@ append mod
+#include "@PROJECT_SOURCE_DIR@/src/mods/enchanting_ui.inc"
+@@ end

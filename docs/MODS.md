@@ -33,6 +33,8 @@ pages set the same things.
 | A follower of any class, with its own gear and skills | AI heroes | [Experimental](mods/EXPERIMENTAL.md) |
 | God mode, one-hit kills, no resource cost, faster levels, no experience | Hero takes no damage / One-hit kills / Unlimited resource / Experience | [Gameplay](mods/GAMEPLAY.md) |
 | Crafted items that are always level 70, and can be ancient | Crafted items at level 70 / Ancient items | [Gameplay](mods/GAMEPLAY.md) |
+| The Mystic rerolling every property, adding missing ones, or letting you pick from a list | Reworked enchanting / Choose enchants from a list | [Gameplay](mods/GAMEPLAY.md) |
+| Up to three sockets on any item | Three sockets on every item | [Gameplay](mods/GAMEPLAY.md) |
 | Critical Hit Chance and Damage past the game's caps | No critical hit caps | [Gameplay](mods/GAMEPLAY.md) |
 | The Altar of Rites without Challenge Rifts | Bounty caches at the Altar of Rites | [Gameplay](mods/GAMEPLAY.md) |
 | Run faster, see further | Run speed / Camera distance | [Gameplay](mods/GAMEPLAY.md) |

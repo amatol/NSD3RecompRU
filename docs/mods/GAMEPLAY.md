@@ -320,6 +320,23 @@ corruption and the developer keys.
   game's table lists for that item type, or none where the table has nothing (turn on
   `AnySocket` to fit legendary gems anywhere). Turned off, sockets already added stay.
   `ItemGetMaxNumberOfSocketsFromGBID` and `IsSocketAddable` in `cmake/DecompSources.cmake`.
+- **Reworked enchanting** (setting `enchant_rework`; issue #599): the Mystic can replace every
+  property of an item, not only the first one you chose, as often as you like, and a secondary
+  property can become a primary one or the other way round. On an item with fewer than six
+  properties, **Add a new property** at the end of her list fills an empty place. Properties
+  the game never lets her touch (the fixed ones of some legendaries) stay fixed. The price
+  still goes up with every enchant of the same item.
+- **Choose enchants from a list** (setting `enchant_list`; issue #599): the Mystic offers every
+  property the item can have there, with the value it would get, instead of two at random, for
+  three times the gold and materials. Works with or without Reworked enchanting.
+- **Three sockets on every item** (setting `gift_sockets`; issue #599): Ramaladni's Gift can be
+  used again on an item that has sockets and adds one each time, up to three; gems stay in. On
+  an item without any it gives as many as its type normally has. It goes on the same items as
+  Sockets on every item, whether that is on or not.
+  With all three, what you made stays when they are turned off. The game itself, or a version
+  of this project without them, shows only the last enchant of an item and its normal sockets,
+  and loses the rest when it saves. In a game with others, everyone needs this version and the
+  host's settings count, so use the same ones. `src/mods/enchanting.cpp`.
 - **Unlocks** (Mods > Gameplay; issue #100). What they give is saved with the
   account, so turning them off keeps it. They apply when a hero joins a game, and at once
   when turned on in one. `src/mods/unlocks.cpp`.
