@@ -42,8 +42,8 @@
 
 @@ patch mod
 @@ find
-#include "SNephalemRift.h"
+#include "../../Common/Shell/CmdLine.h"
 @@ replace
-#include "SNephalemRift.h"
+#include "../../Common/Shell/CmdLine.h"
 void D3ModZoneRiftOpened(SNO snoLevelArea);  // src/mods/zone_levels.cpp
 @@ end

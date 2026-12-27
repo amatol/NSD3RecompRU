@@ -35,7 +35,7 @@ corruption and the developer keys.
   about 20 at the end of Act I, 35 of Act II, 50 of Act III, 60 of Act IV and 70 of Act V. A
   hero who comes back later outclasses a zone, and one who goes ahead of the story is
   outclassed. Loot and experience go by the monster's level.
-  - **Campaign** covers the campaign only. **Campaign and Adventure** also covers Adventure
+  - **Campaign** covers the campaign only. **Everywhere** also covers Adventure
     Mode until a hero there is level 70, when the game's own scaling comes back for bounties.
     Nephalem Rifts below level 70 go by the town they are opened in: 15, 30, 45 or 65.
   - Difficulty still makes monsters tougher and loot better, but gives no extra experience,
@@ -49,8 +49,8 @@ corruption and the developer keys.
     one zone by its name in your game's language, and `Fields of Misery = 0` gives it the
     game's scaling back.
   - Monsters already placed keep their level, so a change shows in parts of the map you
-    haven't reached yet, or the next game. Secret levels, set dungeons and your own zones
-    keep the game's scaling.
+    haven't reached yet, or the next game. Secret levels, set dungeons, Acts I to IV's
+    bounty grounds and your own zones keep the game's scaling.
 
   `src/mods/zone_levels.cpp`, with the levels in `src/mods/zone_levels.h`.
 - **One-hit kills** (setting `one_hit_kill`, on the Gameplay page): any hit from a hero, or
