@@ -51,6 +51,7 @@
 #endif
 
 #include <math.h>
+#include <stddef.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -90,7 +91,7 @@
 
 #define D3_VK_GLOBAL(X) X(vkCreateInstance) X(vkEnumerateInstanceExtensionProperties)
 #define D3_VK_INSTANCE(X)                                                                                          \
-    X(vkDestroyInstance) X(vkEnumeratePhysicalDevices) X(vkGetPhysicalDeviceProperties)                           \
+    X(vkDestroyInstance) X(vkEnumeratePhysicalDevices) X(vkGetPhysicalDeviceProperties) X(vkGetPhysicalDeviceProperties2) \
     X(vkGetPhysicalDeviceQueueFamilyProperties) X(vkGetPhysicalDeviceMemoryProperties)                             \
     X(vkGetPhysicalDeviceFeatures) X(vkGetPhysicalDeviceFeatures2) X(vkGetPhysicalDeviceFormatProperties) X(vkCreateDevice) X(vkGetDeviceProcAddr) \
     X(vkEnumerateDeviceExtensionProperties) X(vkGetPhysicalDeviceSurfaceSupportKHR)                               \
@@ -3032,7 +3033,17 @@ struct PipelineKey {
     uint32_t topology, polygonMode;
     uint32_t samples;
     uint32_t stencilFormat;
+    // With g_staticState only (zero otherwise):
+    DepthDesc depth;
+    uint32_t cull, frontFace;
 };
+
+// Depth, stencil and culling made part of each pipeline instead of dynamic state. Qualcomm's
+// driver on the Adreno 740 (512.676.53, on an AYN Thor) draws hidden surfaces through nearer ones
+// in square blocks that change every frame when they are dynamic, and draws correctly with them
+// in the pipeline (issue 600). An Adreno 750 is fine either way. On by itself for that GPU with
+// Qualcomm's driver; vulkan_static_state (D3_VULKAN_STATIC_STATE) 1 turns it on and 0 off anywhere.
+bool g_staticState;
 
 // A pipeline as it is kept between runs (pipelines.bin, below): the key with each shader named
 // by its hash and whether it is a PS4 one, instead of by its address.
@@ -3047,7 +3058,13 @@ struct SavedPipeline {
     uint32_t topology, polygonMode;
     uint32_t samples;
     uint32_t stencilFormat;
+    DepthDesc depth;                    // from here on: only kept with g_staticState
+    uint32_t cull, frontFace;
 };
+
+// The bytes of a record that count: without g_staticState, those before its fields, so
+// pipelines.bin stays as it was.
+size_t SavedSize() { return g_staticState ? sizeof(SavedPipeline) : offsetof(SavedPipeline, depth); }
 
 SavedPipeline Saved(const PipelineKey & key)
 {
@@ -3067,10 +3084,13 @@ SavedPipeline Saved(const PipelineKey & key)
     s.polygonMode = key.polygonMode;
     s.samples = key.samples;
     s.stencilFormat = key.stencilFormat;
+    s.depth = key.depth;
+    s.cull = key.cull;
+    s.frontFace = key.frontFace;
     return s;
 }
 
-std::string Bytes(const SavedPipeline & s) { return std::string(reinterpret_cast<const char *>(&s), sizeof s); }
+std::string Bytes(const SavedPipeline & s) { return std::string(reinterpret_cast<const char *>(&s), SavedSize()); }
 
 // The pipelines made ahead (the warm-up thread, below), by Bytes(SavedPipeline), for the first
 // draw that needs each; and the pipelines made since this run started, for pipelines.bin.
@@ -3129,6 +3149,12 @@ Pipeline * PipelineFor(VkPrimitiveTopology topology)
     key.polygonMode = g_draw.polygon.mode == 1 && g_fillNonSolid ? 1 : 0;
     key.samples = g_pipelineSamples = PassSamples(true);
     key.stencilFormat = depth && depth->attachView && depth->hasStencil ? depth->format : VK_FORMAT_UNDEFINED;
+    if (g_staticState)
+    {
+        key.depth = g_draw.depth;
+        key.cull = static_cast<uint32_t>(g_draw.polygon.cull);
+        key.frontFace = static_cast<uint32_t>(g_draw.polygon.frontFace);
+    }
     std::string k(reinterpret_cast<const char *>(&key), sizeof(key));
     auto known = g_pipelines.find(k);
     if (known != g_pipelines.end())
@@ -3184,6 +3210,17 @@ const VkDynamicState kDynamicStates[] = {
     VK_DYNAMIC_STATE_CULL_MODE, VK_DYNAMIC_STATE_FRONT_FACE, VK_DYNAMIC_STATE_DEPTH_TEST_ENABLE,
     VK_DYNAMIC_STATE_DEPTH_WRITE_ENABLE, VK_DYNAMIC_STATE_DEPTH_COMPARE_OP, VK_DYNAMIC_STATE_STENCIL_TEST_ENABLE,
     VK_DYNAMIC_STATE_STENCIL_OP};
+const uint32_t kDynamicStatesAlways = 6;    // the first ones stay dynamic with g_staticState
+
+VkCullModeFlags CullMode(uint32_t cull)
+{
+    return cull == 1 ? VK_CULL_MODE_FRONT_BIT : cull == 2 ? VK_CULL_MODE_BACK_BIT : VK_CULL_MODE_NONE;
+}
+
+VkFrontFace FrontFace(uint32_t frontFace)
+{
+    return frontFace ? VK_FRONT_FACE_COUNTER_CLOCKWISE : VK_FRONT_FACE_CLOCKWISE;
+}
 
 struct PipelineParts {
     VkPipelineVertexInputStateCreateInfo vertexInput = {VK_STRUCTURE_TYPE_PIPELINE_VERTEX_INPUT_STATE_CREATE_INFO};
@@ -3223,6 +3260,21 @@ struct PipelineParts {
         blend.pAttachments = &attachment;
         dynamic.dynamicStateCount = sizeof(kDynamicStates) / sizeof(kDynamicStates[0]);
         dynamic.pDynamicStates = kDynamicStates;
+        if (g_staticState)
+        {
+            dynamic.dynamicStateCount = kDynamicStatesAlways;
+            const DepthDesc & d = key.depth;
+            raster.cullMode = CullMode(key.cull);
+            raster.frontFace = FrontFace(key.frontFace);
+            depthStencil.depthTestEnable = key.depthFormat && d.depthTest ? VK_TRUE : VK_FALSE;
+            depthStencil.depthWriteEnable = key.depthFormat && d.depthTest && d.depthWrite ? VK_TRUE : VK_FALSE;
+            depthStencil.depthCompareOp = Compare(d.depthFunc);
+            depthStencil.stencilTestEnable = key.stencilFormat && d.stencilTest ? VK_TRUE : VK_FALSE;
+            depthStencil.front = {StencilOp(d.frontFail), StencilOp(d.frontPass), StencilOp(d.frontDepthFail), Compare(d.frontFunc),
+                                  0xff, 0xff, 0};
+            depthStencil.back = {StencilOp(d.backFail), StencilOp(d.backPass), StencilOp(d.backDepthFail), Compare(d.backFunc),
+                                 0xff, 0xff, 0};
+        }
         colorFormat = static_cast<VkFormat>(key.colorFormat);
         rendering.colorAttachmentCount = key.colorFormat ? 1 : 0;
         rendering.pColorAttachmentFormats = &colorFormat;
@@ -3608,6 +3660,7 @@ Pipeline * MakePipelineFor(const PipelineKey & key, bool ahead)
 //   pipelines.bin        every pipeline made (SavedPipeline records), so that the next run makes
 //                        them all ahead, on the warm-up thread, as the game starts: a draw then
 //                        finds its pipeline made, and the driver's work comes from its cache.
+//                        (pipelines-static.bin with g_staticState.)
 //
 // D3_VULKAN_WARM=0 makes none ahead (the files are still kept). The log says how many were made
 // ahead and how many of those draws used ("vulkan: pipelines: ...").
@@ -3618,9 +3671,15 @@ const uint32_t kSavedVersion = 1;
 std::thread * g_warmThread;
 std::atomic<bool> g_warmStop{false};
 std::atomic<int> g_warmMade{0};
-RecordList g_savedList(kSavedMagic, kSavedVersion, sizeof(SavedPipeline));     // pipelines.bin (warm-up thread only)
+// pipelines.bin, or with g_staticState, whose records are longer, a file of its own. First used
+// once the device is open; from then on by the warm-up thread only.
+RecordList & SavedList()
+{
+    static RecordList list(kSavedMagic, kSavedVersion, static_cast<uint32_t>(SavedSize()));
+    return list;
+}
 
-std::string PipelineListPath() { return CacheFolder() + "/pipelines.bin"; }
+std::string PipelineListPath() { return CacheFolder() + (g_staticState ? "/pipelines-static.bin" : "/pipelines.bin"); }
 std::string PipelineCachePath() { return CacheFolder() + "/pipeline-cache.bin"; }
 
 // The cache's data from an earlier run, when its header says this GPU and driver wrote it
@@ -3687,10 +3746,11 @@ void WritePipelineCache()
 std::vector<SavedPipeline> ReadPipelineList()
 {
     std::vector<SavedPipeline> out;
-    for (const std::string & record : g_savedList.Read(PipelineListPath()))
+    for (const std::string & record : SavedList().Read(PipelineListPath()))
     {
         SavedPipeline s;
-        memcpy(&s, record.data(), sizeof s);
+        memset(&s, 0, sizeof s);
+        memcpy(&s, record.data(), record.size());
         out.push_back(s);
     }
     return out;
@@ -3709,7 +3769,7 @@ bool AppendPipelineList()
     {
         records.push_back(Bytes(s));
     }
-    return g_savedList.Add(PipelineListPath(), records);
+    return SavedList().Add(PipelineListPath(), records);
 }
 
 // A shader for the warm-up thread, from the translation PipelineFor's draw would load
@@ -3791,6 +3851,9 @@ void WarmUp(std::vector<SavedPipeline> list)
         key.polygonMode = saved.polygonMode;
         key.samples = saved.samples;
         key.stencilFormat = saved.stencilFormat;
+        key.depth = saved.depth;
+        key.cull = saved.cull;
+        key.frontFace = saved.frontFace;
         Pipeline * p = MakePipelineFor(key, true);
         if (!p)
         {
@@ -3890,6 +3953,7 @@ void StartPipelineCache()
             g_pipelineCache ? (data.empty() ? "new" : "read") : "not available", data.size() / 1024, list.size());
     fprintf(stderr, "vulkan: pipelines: libraries %s\n",
             g_gpl ? "on: each shader is compiled ahead as the game loads it"
+                  : g_staticState  ? "off (depth, stencil and culling are part of each pipeline)"
                   : Troubleshooting("D3_VULKAN_GPL", "vulkan_gpl") == "0"
                       ? "off (D3_VULKAN_GPL=0 or vulkan_gpl 0)"
                   : g_gplOldNvidia ? "off (NVIDIA card older than Turing; vulkan_gpl 1 turns them on)"
@@ -4374,20 +4438,22 @@ void DrawElementsBaseVertex(void * cb, int primitive, int indexType, int count, 
     vkCmdSetStencilReference(cmd, VK_STENCIL_FACE_FRONT_AND_BACK, static_cast<uint32_t>(g_draw.stencilRef));
     vkCmdSetStencilCompareMask(cmd, VK_STENCIL_FACE_FRONT_AND_BACK, 0xff);
     vkCmdSetStencilWriteMask(cmd, VK_STENCIL_FACE_FRONT_AND_BACK, 0xff);
-    vkCmdSetCullMode(cmd, g_draw.polygon.cull == 1 ? VK_CULL_MODE_FRONT_BIT : g_draw.polygon.cull == 2 ? VK_CULL_MODE_BACK_BIT
-                                                                                                          : VK_CULL_MODE_NONE);
-    vkCmdSetFrontFace(cmd, g_draw.polygon.frontFace ? VK_FRONT_FACE_COUNTER_CLOCKWISE : VK_FRONT_FACE_CLOCKWISE);
-    const DepthDesc & d = g_draw.depth;
-    bool hasDepth = depth && depth->attachView;
-    vkCmdSetDepthTestEnable(cmd, hasDepth && d.depthTest ? VK_TRUE : VK_FALSE);
-    vkCmdSetDepthWriteEnable(cmd, hasDepth && d.depthTest && d.depthWrite ? VK_TRUE : VK_FALSE);
-    vkCmdSetDepthCompareOp(cmd, Compare(d.depthFunc));
-    bool stencil = hasDepth && depth->hasStencil && d.stencilTest;
-    vkCmdSetStencilTestEnable(cmd, stencil ? VK_TRUE : VK_FALSE);
-    vkCmdSetStencilOp(cmd, VK_STENCIL_FACE_FRONT_BIT, StencilOp(d.frontFail), StencilOp(d.frontPass), StencilOp(d.frontDepthFail),
-                      Compare(d.frontFunc));
-    vkCmdSetStencilOp(cmd, VK_STENCIL_FACE_BACK_BIT, StencilOp(d.backFail), StencilOp(d.backPass), StencilOp(d.backDepthFail),
-                      Compare(d.backFunc));
+    if (!g_staticState)     // else part of the pipeline (PipelineParts)
+    {
+        vkCmdSetCullMode(cmd, CullMode(static_cast<uint32_t>(g_draw.polygon.cull)));
+        vkCmdSetFrontFace(cmd, FrontFace(static_cast<uint32_t>(g_draw.polygon.frontFace)));
+        const DepthDesc & d = g_draw.depth;
+        bool hasDepth = depth && depth->attachView;
+        vkCmdSetDepthTestEnable(cmd, hasDepth && d.depthTest ? VK_TRUE : VK_FALSE);
+        vkCmdSetDepthWriteEnable(cmd, hasDepth && d.depthTest && d.depthWrite ? VK_TRUE : VK_FALSE);
+        vkCmdSetDepthCompareOp(cmd, Compare(d.depthFunc));
+        bool stencil = hasDepth && depth->hasStencil && d.stencilTest;
+        vkCmdSetStencilTestEnable(cmd, stencil ? VK_TRUE : VK_FALSE);
+        vkCmdSetStencilOp(cmd, VK_STENCIL_FACE_FRONT_BIT, StencilOp(d.frontFail), StencilOp(d.frontPass), StencilOp(d.frontDepthFail),
+                          Compare(d.frontFunc));
+        vkCmdSetStencilOp(cmd, VK_STENCIL_FACE_BACK_BIT, StencilOp(d.backFail), StencilOp(d.backPass), StencilOp(d.backDepthFail),
+                          Compare(d.backFunc));
+    }
     bool query = g_counting && Cur().queries;
     if (query && Cur().queriesUsed == kQueryCount)
     {
@@ -5986,7 +6052,22 @@ bool Start()
     // with libraries on, and draw correctly with them off (issue 542, Adrenalin 26.12.1).
     g_gplRdna4 = g_gpuProps.vendorID == 0x1002 && g_gpuProps.deviceID >= 0x7550 && g_gpuProps.deviceID <= 0x75FF;
     const bool gplOff = gplSetting == "0" || ((g_gplOldNvidia || g_gplRdna4) && gplSetting != "1");
-    g_gpl = gplListed && hasGpl.graphicsPipelineLibrary && !gplOff;
+    // The Adreno 740 with Qualcomm's own driver (its device IDs are 0x43050axx; Mesa's Turnip
+    // driver has the same vendor and is left alone): see g_staticState.
+    VkPhysicalDeviceDriverProperties driver = {VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_DRIVER_PROPERTIES};
+    VkPhysicalDeviceProperties2 props2 = {VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_PROPERTIES_2};
+    props2.pNext = &driver;
+    vkGetPhysicalDeviceProperties2(g_gpu, &props2);
+    const bool adreno740 = driver.driverID == VK_DRIVER_ID_QUALCOMM_PROPRIETARY && g_gpuProps.vendorID == 0x5143 &&
+                           (g_gpuProps.deviceID & 0xffffff00u) == 0x43050a00u;
+    const std::string staticSetting = Troubleshooting("D3_VULKAN_STATIC_STATE", "vulkan_static_state");
+    g_staticState = staticSetting.empty() ? adreno740 : staticSetting != "0";
+    if (g_staticState)
+    {
+        fprintf(stderr, "vulkan: depth, stencil and culling are part of each pipeline (%s)\n",
+                staticSetting.empty() ? "Adreno 740; vulkan_static_state 0 turns this off" : "vulkan_static_state 1");
+    }
+    g_gpl = gplListed && hasGpl.graphicsPipelineLibrary && !gplOff && !g_staticState;
     want.shaderInt16 = have.shaderInt16;
     want.shaderInt64 = have.shaderInt64;
     want.shaderImageGatherExtended = have.shaderImageGatherExtended;
@@ -6147,6 +6228,11 @@ bool Start()
     fprintf(stderr, "vulkan: %s (Vulkan %u.%u), vsync %s, shader cache %s\n", g_gpuProps.deviceName,
             VK_API_VERSION_MAJOR(g_gpuProps.apiVersion), VK_API_VERSION_MINOR(g_gpuProps.apiVersion), d3_vsync() ? "on" : "off",
             CacheFolder().c_str());
+    // The number as the driver gives it, and split as Vulkan's own versions are (Qualcomm's
+    // 512.676.53; NVIDIA packs its own another way).
+    fprintf(stderr, "vulkan: driver %s, version %u (%u.%u.%u), vendor %04x, device %08x\n", driver.driverName,
+            g_gpuProps.driverVersion, g_gpuProps.driverVersion >> 22, (g_gpuProps.driverVersion >> 12) & 0x3ff,
+            g_gpuProps.driverVersion & 0xfff, g_gpuProps.vendorID, g_gpuProps.deviceID);
     StartPipelineCache();
     d3_startup_mark("the Vulkan device is ready");
     return true;
