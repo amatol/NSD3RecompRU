@@ -8,7 +8,10 @@ How settings are saved, restarts and `mods.txt`: [How mods work](SETTINGS.md).
 **World and Events**: the season, the events and the world boss.
 
 - `-DD3_MOD_SEASON=1`: make that season number active without the online service,
-  so the Season Journey and seasonal heroes are available. The game's data holds 12 sets
+  so the Season Journey and seasonal heroes are available. In the game, the Season row does not
+  turn on that season's theme or the Altar of Rites: they have their own rows further down the
+  page, "Theme: ..." and "Altar of Rites (28)" (issue #609), or `theme = Season` in
+  `mods.txt` makes the theme follow the season. The game's data holds 12 sets
   of seasonal content that repeat, so 1 to 12 already cover every Season Journey; 14 to 40
   also give that season's theme with `-DD3_MOD_THEME=Season`. The Mods menu offers 1 to 40,
   and `season = <n>` in `mods.txt` (or `--set season=<n>`) takes any number. Any change of
