@@ -15,7 +15,9 @@ labelled (gold piles, crafting materials, gems, special items and each quality).
 with every filter on, so turning it on shows all labels at once.
 **Xbox Controller Buttons** (PS4 data, Xbox button layout) shows plain Xbox button letters on the skill bar and Skills menu, and Blizzard's green A on the pickup prompt over people and things.
 **PC Fonts** uses the game's Exo and Serif fonts for enemy names, floating damage numbers and pickup
-text instead of the console sans-serif one. (WIP) **Anointed Item Level** shows the item's real required
+text instead of the console sans-serif one. (WIP) **Monster Levels** shows a monster's level after its name on the bar at the top of
+the screen, `Fallen (12)`. It is that monster's own level, for guests in a shared game too, so it goes
+well with [Fixed monster levels](GAMEPLAY.md). **Anointed Item Level** shows the item's real required
 level in parentheses when Anointed lowers it to 1 (`Required Level 1 (65)`). **Item Durability**
 (issue #505) shows the durability line in the details of every item that can wear; the console
 game shows it only once an item is badly worn (yellow) or broken (red). **Compact Inventory**
@@ -35,7 +37,7 @@ at the corners) and **Zoom** (Matches the World lines the map's walls up with th
 The hero keeps moving and fighting while it is up. It is drawn from the HUD's corner minimap,
 so it hides with the HUD in menus, and doesn't show with the Hide HUD mod. Menu Wrap and D-pad on Maps are on by default (settings `menu_wrap`
 and `map_dpad`, build options `D3_MOD_MENU_WRAP` and `D3_MOD_MAP_DPAD`); the others are off by default;
-settings `buff_countdown`, `buff_countdown_color`, `buff_countdown_inside`, `xbox_art`, `pc_fonts`,
+settings `buff_countdown`, `buff_countdown_color`, `buff_countdown_inside`, `xbox_art`, `pc_fonts`, `monster_levels`,
 `pcf_corner_info`, `pcf_corner_show_time`, `pcf_corner_time_format`, `anointed_item_level`, `item_durability`,
 `compact_inventory`, `menu_wrap`, `map_dpad`, `item_labels`, `item_filter_gold`, `item_filter_crafting`,
 `item_filter_gems`, `item_filter_special`, `item_filter_inferior`, `item_filter_normal`,
