@@ -159,7 +159,8 @@ void d3_controller_slots_assign(struct d3_controller_slots * state,
     }
 
     // Pass 2: assign remaining controllers (new pads, or a second pad sharing a model key).
-    // Prefer a free slot that is not bound to an absent pad; fall back to any free slot.
+    // A new pad prefers a free slot that is not bound to an absent pad; else any free slot. A pad
+    // whose own slot is taken only needs a seat for now, so it gets the lowest free one.
     bool dirty = false;
     for (int i = 0; i < count; i++)
     {
@@ -167,10 +168,12 @@ void d3_controller_slots_assign(struct d3_controller_slots * state,
         {
             continue;
         }
+        const char * key = keys ? keys[i] : nullptr;
+        const bool displaced = FindBoundSlot(*state, key) >= 0;
         int chosen = -1;
         for (int s = 0; s < D3_CONTROLLER_SLOT_COUNT; s++)
         {
-            if (!used[s] && !state->bound[s][0])
+            if (!used[s] && (displaced || !state->bound[s][0]))
             {
                 chosen = s;
                 break;
@@ -194,7 +197,6 @@ void d3_controller_slots_assign(struct d3_controller_slots * state,
         out_slots[i] = chosen;
         used[chosen] = 1;
 
-        const char * key = keys ? keys[i] : nullptr;
         // Bind only a new key into an unbound slot (never overwrite another pad's binding, and
         // leave a duplicate model key unbound so both identical pads remain distinct).
         if (key && *key && !state->bound[chosen][0] && FindBoundSlot(*state, key) < 0)

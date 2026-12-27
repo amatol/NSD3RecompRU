@@ -43,6 +43,10 @@ printf 'Testing co-op profiles\n'
 "$cxx" -std=c++17 -I src -I src/compat tools/test_profiles.cpp src/nn/account/account.cpp -pthread -o "$out/pads"
 "$out/pads" 2>/dev/null
 
+printf 'Testing remembered controller slots\n'
+"$cxx" -std=c++17 -I src/host tools/test_controller_slots.cpp src/host/controller_slots.cpp -o "$out/slots"
+"$out/slots"
+
 printf 'Testing the saved pipeline list\n'
 "$cxx" -std=c++17 -I src tools/test_record_list.cpp -o "$out/records"
 "$out/records"
