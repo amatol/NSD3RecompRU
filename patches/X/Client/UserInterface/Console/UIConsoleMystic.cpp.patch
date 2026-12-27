@@ -1,0 +1,10 @@
+# Patches to the decomp's src/X/Client/UserInterface/Console/UIConsoleMystic.cpp (docs/PATCHES.md).
+
+# Reworked enchanting (setting enchant_rework, issue 599): no warning that only the chosen property
+# can be replaced from now on, as they all can.
+@@ patch mod
+@@ find
+    if (m_tEnchantView.SelectedItemHasEnchantedAffix())
+@@ replace
+    if (m_tEnchantView.SelectedItemHasEnchantedAffix() || d3_mod_on("enchant_rework"))
+@@ end

@@ -7,3 +7,18 @@
                 float D3ModPickupRadius(float flRadius);
                 float flPickupRadius = pdefGlobal->ptServerData->flBaseGoldPickupRadius + D3ModPickupRadius(tACD.AttributesGetFloat(ATTRIBUTE_GOLD_PICKUP_RADIUS)) + ptACDItem->GetRadius();
 @@ end
+
+# Ramaladni's Gift on an item that has sockets (setting gift_sockets, issue 599): one more
+# socket, and its gems go back in (src/mods/enchanting.cpp).
+@@ patch mod
+@@ find
+    if (IsSocketAddable(tACDItem, tACDItemToUse) != GAMEERROR_NONE)
+    {
+        return FALSE;
+    }
+@@ replace
+    if (IsSocketAddable(tACDItem, tACDItemToUse) != GAMEERROR_NONE)
+    {
+        return FALSE;
+    } void D3ModGiftAddSocket(D3::Items::Generator &); if (tACDItem.AttributesGetInt(ATTRIBUTE_SOCKETS) > 0) { D3::Items::Generator tMore; ItemGeneratorPopulateFromACDID(tACDItem, tMore, TRUE); D3ModGiftAddSocket(tMore); tMore.set_item_binding_level(IBL_ACCOUNT_PICKUP); return SItemPlayerReplace(tACDItem, tMore, *PlayerGetByACD(tACDOwner.id), TRUE) != ACDID_INVALID; }
+@@ end

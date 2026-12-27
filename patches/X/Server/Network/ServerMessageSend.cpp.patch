@@ -1,0 +1,14 @@
+# Patches to the decomp's src/X/Server/Network/ServerMessageSend.cpp (docs/PATCHES.md).
+
+# An item's extra enchants and sockets (issue 599, src/mods/enchanting.cpp) go to the clients the
+# way a soul shard's locked properties do; other items never have any.
+@@ patch mod
+@@ find
+    if (sub_71004f71e0(tACD))
+    {
+        sub_7100483190(tACD, listDestPlayers);
+@@ replace
+    if (sub_71004f71e0(tACD) || !tACD.unk_2c0.empty())
+    {
+        sub_7100483190(tACD, listDestPlayers);
+@@ end

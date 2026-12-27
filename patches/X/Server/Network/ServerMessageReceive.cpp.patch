@@ -55,3 +55,19 @@
 @@ replace
             if ((uint32)ptMessage->nSlot > 3)
 @@ end
+
+# Reworked enchanting (setting enchant_rework, issue 599): the Mystic is asked for any property of
+# an enchanted item, or for a new one. SItemCrafting.cpp checks again.
+@@ patch mod
+@@ find
+            if (!GBIDExists(ptMsg->gbidAffixToReroll, 8 /* GB_AFFIXES */))
+@@ replace
+            if (!GBIDExists(ptMsg->gbidAffixToReroll, 8 /* GB_AFFIXES */) && !(d3_mod_on("enchant_rework") && ptMsg->gbidAffixToReroll == 0x7d3e00ad /* D3_ENCHANT_ADD */))
+@@ end
+
+@@ patch mod
+@@ find
+            if (ItemHasEnchantedAffix(*ptACDItem))
+@@ replace
+            if (ItemHasEnchantedAffix(*ptACDItem) && !d3_mod_on("enchant_rework"))
+@@ end
