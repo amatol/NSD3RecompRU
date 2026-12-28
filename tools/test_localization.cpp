@@ -64,6 +64,7 @@ static void CheckTable(const char * code, const CheckPair * pairs, size_t n, con
         {
             Check(strcmp(pairs[i - 1].szEnglish, pairs[i].szEnglish) < 0, name);
         }
+        Check(pairs[i].szLocalized && *pairs[i].szLocalized, name);
         if (strcmp(D3UiLocalize(pairs[i].szEnglish), pairs[i].szLocalized) != 0)
         {
             fprintf(stderr, "FAIL: %s lookup %s\n", name, pairs[i].szEnglish);
@@ -71,6 +72,21 @@ static void CheckTable(const char * code, const CheckPair * pairs, size_t n, con
         }
     }
     Check(strcmp(D3UiLocalize("An untranslated key"), "An untranslated key") == 0, name);
+}
+
+static void CheckTableKeys(const CheckPair * pairs, size_t n, const CheckPair * reference, size_t nReference,
+                           const char * name)
+{
+    Check(n == nReference, name);
+    for (size_t i = 0; i < n && i < nReference; i++)
+    {
+        if (strcmp(pairs[i].szEnglish, reference[i].szEnglish) != 0)
+        {
+            fprintf(stderr, "FAIL: %s key %zu: %s != %s\n", name, i, pairs[i].szEnglish,
+                    reference[i].szEnglish);
+            s_fails++;
+        }
+    }
 }
 
 static void CheckLanguage(const char * code, const char * window, const char * close, const char * zoom,
@@ -140,19 +156,19 @@ int main()
     CheckLanguage("enGB", "Window and frame rate", "Close", "Close", "Fixed monster levels",
                   " Season %d ends in %d day%s.", "{icon:bullet} Add a new property", "PS4 pack");
     CheckLanguage("deDE", "Fenster und Bildrate", "Schließen", "Nah", "Feste Monsterstufen",
-                  " Saison %d endet am %d Tag%s.", "{icon:bullet} Neue Eigenschaft hinzufügen", "PS4-Paket");
+                  " Saison %d: noch %d Tag(e).", "{icon:bullet} Neue Eigenschaft hinzufügen", "PS4-Paket");
     CheckLanguage("frFR", "Fenêtre et fréquence d'images", "Fermer", "Proche", "Niveaux de monstres fixes",
-                  " La saison %d se termine le %d jour%s.", "{icon:bullet} Ajouter une nouvelle propriété", "Pack PS4");
+                  " La saison %d se termine dans %d jour%s.", "{icon:bullet} Ajouter une nouvelle propriété", "Pack PS4");
     CheckLanguage("esES", "Ventana y tasa de fotogramas", "Cerrar", "Cerca", "Niveles de monstruos fijos",
                   " La temporada %d termina en %d día%s.", "{icon:bullet} Añadir una nueva propiedad", "Paquete PS4");
     CheckLanguage("esMX", "Ventana y tasa de fotogramas", "Cerrar", "Cerca", "Niveles de monstruos fijos",
                   " La temporada %d termina en %d día%s.", "{icon:bullet} Añadir una nueva propiedad", "Paquete PS4");
     CheckLanguage("itIT", "Finestra e frame rate", "Chiudi", "Vicino", "Livelli mostri fissi",
-                  " La stagione %d termina tra %d giorno%s.", "{icon:bullet} Aggiungi una nuova proprietà", "Pacchetto PS4");
+                  " La stagione %d termina tra %d giorno/i.", "{icon:bullet} Aggiungi una nuova proprietà", "Pacchetto PS4");
     CheckLanguage("ptBR", "Janela e taxa de quadros", "Fechar", "Perto", "Níveis de monstros fixos",
                   " A temporada %d termina em %d dia%s.", "{icon:bullet} Adicionar uma nova propriedade", "Pacote PS4");
     CheckLanguage("plPL", "Okno i liczba klatek na sekundę", "Zamknij", "Blisko", "Stałe poziomy potworów",
-                  " Sezon %d kończy się za %d dni%s.", "{icon:bullet} Dodaj nową właściwość", "Pakiet PS4");
+                  " Sezon %d: pozostało %d dzień/dni.", "{icon:bullet} Dodaj nową właściwość", "Pakiet PS4");
 
     g_language = "jaJP";
     Check(strcmp(D3UiLocalize("Mods"), "Mods") == 0, "Other language falls back to English");
@@ -164,8 +180,45 @@ int main()
     CheckTable("itIT", sgarCheckIt, sizeof(sgarCheckIt) / sizeof(sgarCheckIt[0]), "Italian table");
     CheckTable("ptBR", sgarCheckPt, sizeof(sgarCheckPt) / sizeof(sgarCheckPt[0]), "Portuguese table");
     CheckTable("plPL", sgarCheckPl, sizeof(sgarCheckPl) / sizeof(sgarCheckPl[0]), "Polish table");
+    CheckTableKeys(sgarCheckDe, sizeof(sgarCheckDe) / sizeof(sgarCheckDe[0]),
+                   sgarCheckRu, sizeof(sgarCheckRu) / sizeof(sgarCheckRu[0]), "German keys");
+    CheckTableKeys(sgarCheckFr, sizeof(sgarCheckFr) / sizeof(sgarCheckFr[0]),
+                   sgarCheckRu, sizeof(sgarCheckRu) / sizeof(sgarCheckRu[0]), "French keys");
+    CheckTableKeys(sgarCheckEs, sizeof(sgarCheckEs) / sizeof(sgarCheckEs[0]),
+                   sgarCheckRu, sizeof(sgarCheckRu) / sizeof(sgarCheckRu[0]), "Spanish keys");
+    CheckTableKeys(sgarCheckIt, sizeof(sgarCheckIt) / sizeof(sgarCheckIt[0]),
+                   sgarCheckRu, sizeof(sgarCheckRu) / sizeof(sgarCheckRu[0]), "Italian keys");
+    CheckTableKeys(sgarCheckPt, sizeof(sgarCheckPt) / sizeof(sgarCheckPt[0]),
+                   sgarCheckRu, sizeof(sgarCheckRu) / sizeof(sgarCheckRu[0]), "Portuguese keys");
+    CheckTableKeys(sgarCheckPl, sizeof(sgarCheckPl) / sizeof(sgarCheckPl[0]),
+                   sgarCheckRu, sizeof(sgarCheckRu) / sizeof(sgarCheckRu[0]), "Polish keys");
+
+    g_language = "enUS";
+    Check(D3UiTitleCaseEnabled() == 1, "English (US) title case");
+    g_language = "enGB";
+    Check(D3UiTitleCaseEnabled() == 1, "English (UK) title case");
+    g_language = "ruRU";
+    Check(D3UiTitleCaseEnabled() == 0, "Russian keeps its own capitals");
+    g_language = "deDE";
+    Check(D3UiTitleCaseEnabled() == 0, "German keeps its own capitals");
+    g_language = "frFR";
+    Check(D3UiTitleCaseEnabled() == 0, "French keeps its own capitals");
+    g_language = "esES";
+    Check(D3UiTitleCaseEnabled() == 0, "Spanish keeps its own capitals");
+    g_language = "esMX";
+    Check(D3UiTitleCaseEnabled() == 0, "Latin American Spanish keeps its own capitals");
+    g_language = "itIT";
+    Check(D3UiTitleCaseEnabled() == 0, "Italian keeps its own capitals");
+    g_language = "ptBR";
+    Check(D3UiTitleCaseEnabled() == 0, "Portuguese keeps its own capitals");
+    g_language = "plPL";
+    Check(D3UiTitleCaseEnabled() == 0, "Polish keeps its own capitals");
+    g_language = "jaJP";
+    Check(D3UiTitleCaseEnabled() == 0, "Unsupported language keeps its own capitals");
+
     g_language = nullptr;
     Check(strcmp(D3UiLanguageCode(), "enUS") == 0, "Unknown locale falls back to enUS");
+    Check(D3UiTitleCaseEnabled() == 1, "Missing locale uses English title case");
 
     if (!s_fails)
     {

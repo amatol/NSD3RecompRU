@@ -172,6 +172,11 @@ extern "C" const char * D3UiLanguageCode(void)
     return szCode && *szCode ? szCode : "enUS";
 }
 
+extern "C" int D3UiTitleCaseEnabled(void)
+{
+    return sMatchesLanguage(D3UiLanguageCode(), "en");
+}
+
 extern "C" const char * D3UiLocalize(const char * szEnglish)
 {
     if (!szEnglish || !*szEnglish)

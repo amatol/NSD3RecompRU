@@ -26,6 +26,12 @@ const char * D3UiLocalize(const char * szEnglish);
 // overlay's Close button), so a setting can override the shared translation of its label.
 const char * D3UiLocalizeValue(const char * szSetting, const char * szLabel);
 
+// Whether our labels should get English title casing: true only for English text languages
+// (enUS/enGB). The title-casing helper works on ASCII bytes, so accented UTF-8 letters in
+// other languages would be split into words and get stray capitals; those languages keep
+// their translations as written.
+int D3UiTitleCaseEnabled(void);
+
 #ifdef __cplusplus
 }
 #endif

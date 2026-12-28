@@ -141,12 +141,20 @@ bool sRestartConfirming()
     return sgtRestart != 0;
 }
 
-// Title Case for our labels and values. The game's own labels are written by hand; its only
-// capitalization helper (UnicodeText::Capitalize) uppercases the first letter of a string and
-// leaves small words such as "on" and "for" as they are. Reproduce that: capitalize each word,
-// but leave those small words, numbers, acronyms and the game's {c:...} / %s markup alone.
+// Title Case for our labels and values in English. The game's own labels are written by hand;
+// its only capitalization helper (UnicodeText::Capitalize) uppercases the first letter of a
+// string and leaves small words such as "on" and "for" as they are. Reproduce that: capitalize
+// each word, but leave those small words, numbers, acronyms and the game's {c:...} / %s markup
+// alone. Other languages keep their translations as written: this helper works on ASCII bytes,
+// so a UTF-8 letter such as ß or ê would be taken for a word break, and titles in those
+// languages do not capitalize every word in the first place.
 void sTitleCase(LPCSTR szText, CRefString & sOut)
 {
+    if (!D3UiTitleCaseEnabled())
+    {
+        sOut = szText ? szText : "";
+        return;
+    }
     char szBuf[1024];
     size_t n = 0;
     bool bStart = true;       // first letter of a word, after a space or punctuation
