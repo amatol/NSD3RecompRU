@@ -241,6 +241,13 @@ struct D3FollowerSavedWindow {
     UIID id;
     Vector2D vecTL;
     Vector2D vecDim;
+    UIJustifyHorizontal eJustifyHorizontal;  // of a text
+    UIJustifyVertical eJustifyVertical;
+};
+// The game only declares UIText's getters for these two.
+struct D3TextJustify : UIText {
+    static UIJustifyHorizontal Horizontal(const UIText & tText) { return tText.*&D3TextJustify::m_eTextJustify; }
+    static UIJustifyVertical Vertical(const UIText & tText) { return tText.*&D3TextJustify::m_eTextJustifyVertical; }
 };
 static D3FollowerSavedWindow s_aarD3FollowerSaved[3][scnD3FollowerSavedMax];
 static int32 s_anD3FollowerSaved[3];
@@ -275,6 +282,10 @@ static void sD3FollowerSave(int32 nAt, const UIID & idWindow) {
     D3FollowerSavedWindow & tSaved = s_aarD3FollowerSaved[nAt][s_anD3FollowerSaved[nAt]++];
     tSaved.id = idWindow;
     UI_GetWindowFromID(idWindow).GetRelativePosition(tSaved.vecTL, tSaved.vecDim);
+    if (UI_GetControlFromID(idWindow).IsType(UIT_TEXT)) {
+        tSaved.eJustifyHorizontal = D3TextJustify::Horizontal(UI_GetTextFromID(idWindow));
+        tSaved.eJustifyVertical = D3TextJustify::Vertical(UI_GetTextFromID(idWindow));
+    }
     const UIControlItemArray & list = UI_GetWindowFromID(idWindow).GetChildList();
     for (uint32 i = 0; i < list.size(); i++) {
         if (UI_GetControlFromID(list[i].id).IsType(UIT_WINDOW)) {
@@ -283,7 +294,8 @@ static void sD3FollowerSave(int32 nAt, const UIID & idWindow) {
     }
 }
 
-// Puts idTo (and the windows in it) where idFrom is, flDY lower.
+// Puts idTo (and the windows in it) where idFrom is, flDY lower, its texts aligned the same way
+// (the frames at the right have them at the right).
 static void sD3FollowerCopyPlace(const UIID & idFrom, const UIID & idTo, float flDY) {
     UIWindow & tFrom = UI_GetWindowFromID(idFrom);
     UIWindow & tTo = UI_GetWindowFromID(idTo);
@@ -304,6 +316,10 @@ static void sD3FollowerCopyPlace(const UIID & idFrom, const UIID & idTo, float f
         vecTL.x = rectTo.left + flMoveX;
         vecTL.y = rectTo.top + flMoveY;
         tTo.MoveTo(vecTL);
+    }
+    if (UI_GetControlFromID(idFrom).IsType(UIT_TEXT) && UI_GetControlFromID(idTo).IsType(UIT_TEXT)) {
+        const UIText & tTextFrom = UI_GetTextFromID(idFrom);
+        UI_GetTextFromID(idTo).SetJustification(D3TextJustify::Horizontal(tTextFrom), D3TextJustify::Vertical(tTextFrom));
     }
     const UIControlItemArray & listFrom = tFrom.GetChildList();
     const UIControlItemArray & listTo = tTo.GetChildList();
@@ -331,6 +347,9 @@ static void sD3FollowerFramePlace(int32 nAt, BOOL bFollower, float flBelow = -1.
                 const D3FollowerSavedWindow & tSaved = s_aarD3FollowerSaved[nAt][i];
                 if (UI_TestID(tSaved.id)) {
                     UI_GetWindowFromID(tSaved.id).SetRelativePosition(tSaved.vecTL, tSaved.vecDim);
+                    if (UI_GetControlFromID(tSaved.id).IsType(UIT_TEXT)) {
+                        UI_GetTextFromID(tSaved.id).SetJustification(tSaved.eJustifyHorizontal, tSaved.eJustifyVertical);
+                    }
                 }
             }
             s_anD3FollowerSaved[nAt] = 0;
@@ -416,7 +435,8 @@ void UpdateForHireling(
         }
     }
     // AI heroes shown small go where followers do, one below the other. Slot 2's frame is already
-    // there; when somebody's full HUD is in slot 2, the others start below that.
+    // there; when somebody's full HUD is in slot 2, the others start below that. All of them have to
+    // end above the person's own HUD.
     float aflD3Below[3] = { -1.0f, -1.0f, -1.0f };
     if (nNumPlayers > 1 && UI_TestID(sgtHUDGlobals.tMultiPlayers[HIRELING_HUD_SLOT].tOnline.idPortrait)) {
         BOOL afD3Small[4] = { FALSE, FALSE, FALSE, FALSE };
@@ -428,10 +448,12 @@ void UpdateForHireling(
         }
         Rect2D rectD3Portrait;
         UI_GetWindowFromID(sgtHUDGlobals.tMultiPlayers[HIRELING_HUD_SLOT].tOnline.idPortrait).GetWindowRect(rectD3Portrait);
-        int32 nD3Place = afD3Small[HIRELING_HUD_SLOT] ? 1 : nNumPlayers > HIRELING_HUD_SLOT ? 2 : 0;
+        const float flD3Height = rectD3Portrait.Height();
+        float flD3Next = afD3Small[HIRELING_HUD_SLOT] ? flD3Height : nNumPlayers > HIRELING_HUD_SLOT ? 1.25f * flD3Height : 0.0f;
         for (int32 iD3 = 1; iD3 < 3; iD3++) {
             if (afD3Small[scarnD3FollowerSlots[iD3]]) {
-                aflD3Below[iD3] = nD3Place++ * rectD3Portrait.Height() * 1.25f;
+                aflD3Below[iD3] = flD3Next;
+                flD3Next += flD3Height;
             }
         }
     }
