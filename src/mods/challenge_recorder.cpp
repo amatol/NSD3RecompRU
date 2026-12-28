@@ -50,7 +50,8 @@ bool WriteSnapshot(const std::string & bytes, uint32 seed)
 bool Capture(D3::Leaderboard::RiftSnapshot & rift, uint32 tier, int32 ms)
 {
     const DungeonFinderData & data = SGameGlobalsGet().tDungeonFinderData;
-    if (!tier || ms <= 0 || !data.dwInitialSeed || data.snoBossSpawned <= 0 || data.snoDungeonFinderEngine <= 0)
+    // Keep the internal depth. A displayed Greater Rift 1 has depth 0.
+    if (ms <= 0 || !data.dwInitialSeed || data.snoBossSpawned <= 0 || data.snoDungeonFinderEngine <= 0)
         return false;
     rift.set_rift_tier(tier);
     rift.set_completion_milliseconds(ms);
