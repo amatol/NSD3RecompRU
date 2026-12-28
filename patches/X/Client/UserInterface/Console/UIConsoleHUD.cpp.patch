@@ -8,6 +8,8 @@
 @@ replace
 #include "../../../../BlizzardCore/Include/Blizzard/Types.h"
 int D3ModTargetMarker();  // src/mods/target_marker.cpp
+struct Player;
+bool D3ModAiHeroSmallHud(const Player * ptPlayer);  // src/mods/ai_heroes.cpp
 @@ end
 
 @@ patch mod
@@ -313,7 +315,8 @@ static void sD3FollowerCopyPlace(const UIID & idFrom, const UIID & idTo, float f
 }
 
 // Puts the frame of scarnD3FollowerSlots[nAt] nAt places below the first, or back where it was.
-static void sD3FollowerFramePlace(int32 nAt, BOOL bFollower) {
+// With flBelow, the distance is that instead (AI heroes' frames).
+static void sD3FollowerFramePlace(int32 nAt, BOOL bFollower, float flBelow = -1.0f) {
     static BOOL s_abMoved[3];
     static BOOL s_abTwins[3];
     DisplayInfo::OnlineHUD & tHUD = sgtHUDGlobals.tMultiPlayers[scarnD3FollowerSlots[nAt]].tOnline;
@@ -351,7 +354,7 @@ static void sD3FollowerFramePlace(int32 nAt, BOOL bFollower) {
     }
     Rect2D rectFirst;
     UI_GetWindowFromID(tFirst.idHirelingPortrait).GetWindowRect(rectFirst);
-    const float flDY = nAt * rectFirst.Height() * 1.15f;
+    const float flDY = flBelow >= 0.0f ? flBelow : nAt * rectFirst.Height() * 1.15f;
     if (s_abTwins[nAt]) {
         sD3FollowerCopyPlace(tFirst.idMain, tHUD.idMain, flDY);
         return;
@@ -412,8 +415,28 @@ void UpdateForHireling(
             }
         }
     }
+    // AI heroes shown small go where followers do, one below the other. Slot 2's frame is already
+    // there; when somebody's full HUD is in slot 2, the others start below that.
+    float aflD3Below[3] = { -1.0f, -1.0f, -1.0f };
+    if (nNumPlayers > 1 && UI_TestID(sgtHUDGlobals.tMultiPlayers[HIRELING_HUD_SLOT].tOnline.idPortrait)) {
+        BOOL afD3Small[4] = { FALSE, FALSE, FALSE, FALSE };
+        for (const Player * ptD3 = PlayerGetFirstAll(); ptD3; ptD3 = PlayerGetNextAll(ptD3)) {
+            const int32 nD3Slot = PlayerGetHUDSlot(ptD3);
+            if (nD3Slot >= 0 && nD3Slot < 4) {
+                afD3Small[nD3Slot] = D3ModAiHeroSmallHud(ptD3);
+            }
+        }
+        Rect2D rectD3Portrait;
+        UI_GetWindowFromID(sgtHUDGlobals.tMultiPlayers[HIRELING_HUD_SLOT].tOnline.idPortrait).GetWindowRect(rectD3Portrait);
+        int32 nD3Place = afD3Small[HIRELING_HUD_SLOT] ? 1 : nNumPlayers > HIRELING_HUD_SLOT ? 2 : 0;
+        for (int32 iD3 = 1; iD3 < 3; iD3++) {
+            if (afD3Small[scarnD3FollowerSlots[iD3]]) {
+                aflD3Below[iD3] = nD3Place++ * rectD3Portrait.Height() * 1.25f;
+            }
+        }
+    }
     for (int32 iD3 = 1; iD3 < 3; iD3++) {
-        sD3FollowerFramePlace(iD3, afD3FollowerSlot[scarnD3FollowerSlots[iD3]]);
+        sD3FollowerFramePlace(iD3, afD3FollowerSlot[scarnD3FollowerSlots[iD3]] || aflD3Below[iD3] >= 0.0f, aflD3Below[iD3]);
     }
     for (int32 i = 0; i < 4; i++) {
         BOOL fShow = i < nNumPlayers;
@@ -629,4 +652,57 @@ extern UIID UIWND_CONSOLE_HUD_PLAYER_SLOTS;
                 }
             }
 #endif
+@@ end
+
+# AI heroes (setting ai_heroes, src/mods/ai_heroes.cpp; issue #552): the port's heroes show small,
+# like followers, in the frame the game has for players on other machines: portrait, name, level
+# and health. Setting ai_hero_full_hud gives them a local player's full HUD instead, and the one
+# the person plays always has that.
+@@ patch mod
+@@ find
+            UpdateForPlayer(ptPlayer, fLocal);
+@@ replace
+            UpdateForPlayer(ptPlayer, fLocal && !D3ModAiHeroSmallHud(ptPlayer));
+@@ end
+
+@@ patch mod
+@@ find
+                    UpdateRemoteNamePlate(ptPlayer, tHUD.idNameRegion, tHUD.idLabelRegion, tHUD.idLevelRegion);
+@@ replace
+                    UpdateRemoteNamePlate(ptPlayer, tHUD.idNameRegion, tHUD.idLabelRegion, tHUD.idLevelRegion);
+                    const BOOL bD3AiHero = D3ModAiHeroSmallHud(ptPlayer);
+                    if (bD3AiHero)
+                    {
+                        // The hero's name, not its profile's.
+                        if (UI_TestID(tHUD.idNameRegion) && ptPlayer->usHeroName[0])
+                        {
+                            UI_GetTextFromID(tHUD.idNameRegion).SetText(CRefString(ptPlayer->usHeroName), FALSE);
+                        }
+                        // What its full HUD leaves behind: buff icons aren't in the frame that gets
+                        // hidden, and only the full HUD ends the glow of a hurt hero.
+                        for (int32 nD3Buff = 0; nD3Buff < BUFF_SLOT_COUNT; nD3Buff++)
+                        {
+                            ClearBuffSlot(ptPlayer, nD3Buff);
+                        }
+                        if (tInfo.tLocal.bLowHealthActive)
+                        {
+                            if (ActorCommonData * ptD3Hero = ACDTryToGet(ptPlayer->idPlayerACD))
+                            {
+                                ptD3Hero->RemoveClientEffect(GlobalSNOGet(GLOBALSNO_EFFECT_GROUP_LOW_HEALTH));
+                            }
+                            tInfo.tLocal.bLowHealthActive = FALSE;
+                        }
+                    }
+@@ end
+
+@@ patch mod
+@@ find
+                        float flAdjustedFrac = ptPlayer->flHealthPercent;
+@@ replace
+                        float flAdjustedFrac = ptPlayer->flHealthPercent;
+                        const ActorCommonData * ptD3Hero = bD3AiHero ? ACDTryToGet(ptPlayer->idPlayerACD) : NULL;
+                        if (ptD3Hero && ptD3Hero->GetHitPointsMaxTotal() > 0.0f)
+                        {
+                            flAdjustedFrac = ptD3Hero->GetHitPointsCurrent() / ptD3Hero->GetHitPointsMaxTotal();
+                        }
 @@ end

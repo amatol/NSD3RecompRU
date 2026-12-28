@@ -362,6 +362,10 @@ static const char * const kD3ModExperimentalRows[][3] = {
      "Moves your controller to an AI hero, to change its gear and skills in the usual menus. Yours plays by itself meanwhile."},
     {"AI heroes' loot", "set ai_hero_loot 0=Leave|1=Keep legendaries|2=Filter only",
      "AI heroes pick up the gear that drops for them and salvage what the Loot Filter doesn't keep; you get the materials. Keep legendaries always keeps those too. Filter only keeps just the filter's, and ancients."},
+    {"Share progress with AI heroes", "on ai_hero_share",
+     "AI heroes get your hero's Kanai's Cube powers, Altar of Rites seals, story progress and waypoints, and keep them. Nothing is taken from you or from them."},
+    {"Full HUD for AI heroes", "on ai_hero_full_hud",
+     "Shows each AI hero's skills, resource and buffs like a co-op player's. Off, they show small, like followers. The one you play always has the full HUD."},
     {"Choose AI heroes each time", "on ai_hero_choose",
      "Asks which hero each AI hero should be when it joins, instead of the one it played last."},
 };

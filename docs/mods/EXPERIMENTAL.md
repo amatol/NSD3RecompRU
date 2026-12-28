@@ -42,6 +42,15 @@ How settings are saved, restarts and `mods.txt`: [How mods work](SETTINGS.md).
     you fall and one still stands, press X (Ally) to get up beside it. When everybody is down you
     decide. They don't open chests or talk to people. The camera follows you, and one that falls off
     the screen, or is left behind in another area, is brought to you.
+  - **HUD**: each AI hero shows small at the top left, like a follower: portrait, name, level and
+    health. The one you play with **Play as** has the full HUD. **Full HUD for AI heroes**
+    (`ai_hero_full_hud`, off by default) gives all of them a co-op player's HUD with skills,
+    resource and buffs.
+  - **Shared progress** (**Share progress with AI heroes**, setting `ai_hero_share`, off by
+    default): AI heroes get what your own hero (player 1) has of Kanai's Cube powers, Altar of Rites
+    seals, story quests, unlocked acts and waypoints, as they join and as you go on. It only adds,
+    it never changes your hero, and the AI heroes keep it when you turn the setting off. They still
+    get quest rewards of their own, and choose their own powers in the Cube (**Play as**).
   - **Greater Rifts**: they need no keystone and accept the prompt by themselves. Your own hero
     still needs and pays one. The game's other rules stay: every hero must be level 70.
   - **Loot** (**AI heroes' loot**, setting `ai_hero_loot`, off by default): in local co-op each drop
@@ -70,4 +79,5 @@ How settings are saved, restarts and `mods.txt`: [How mods work](SETTINGS.md).
     from another machine is in the game. The mouse still aims from your own hero, so use a
     controller or the keyboard to play an AI hero.
   `src/mods/ai_heroes.cpp`; loot in `src/mods/salvage.cpp`; keystones through
-  `X/Common/NephalemRiftCommon.cpp`.
+  `X/Common/NephalemRiftCommon.cpp`; the small HUD through
+  `X/Client/UserInterface/Console/UIConsoleHUD.cpp`.
