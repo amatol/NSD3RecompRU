@@ -35,6 +35,7 @@ def make_synthetic_rift(
     dungeon_finder: int | None = 20002,
     floor_count: int = 2,
     pylon_count: int = 1,
+    pylon_floor: int | None = None,
     time_ms: int | None = 300000,
 ) -> bytes:
     parts: list[bytes] = []
@@ -52,7 +53,7 @@ def make_synthetic_rift(
     for i in range(pylon_count):
         py = (
             cr.encode_field(1, "sfixed32", 50000 + i)
-            + cr.encode_field(2, "uint32", i % max(1, floor_count))
+            + cr.encode_field(2, "uint32", pylon_floor if pylon_floor is not None else 1 + i % max(1, floor_count))
             + cr.encode_field(3, "float", 10.5 + i)
             + cr.encode_field(4, "float", 20.5 + i)
         )
@@ -117,6 +118,31 @@ class ChallengeRiftTests(unittest.TestCase):
         for needle in ("account_snapshot", "rift_tier", "rift_seed", "sno_boss", "sno_dungeon_finder", "floors", "completion time"):
             self.assertTrue(any(needle in e for e in errors), f"expected {needle!r} in {errors}")
 
+    def test_one_based_pylon_floors(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            hero = root / "heroes" / "0001.dat"
+            hero.parent.mkdir()
+            hero.write_bytes(make_synthetic_hero())
+            (root / "account.dat").write_bytes(make_synthetic_account())
+            snapshot = root / "rift.dat"
+            for floor, valid in ((0, False), (1, True), (3, True), (4, False)):
+                with self.subTest(floor=floor):
+                    folder = root / str(floor)
+                    folder.mkdir()
+                    weekly = folder / "challengerift_01.dat"
+                    rift = make_synthetic_rift(floor_count=3, pylon_floor=floor)
+                    snapshot.write_bytes(rift)
+                    args = ["make", "--raw-save", "--hero", str(hero), "--snapshot", str(snapshot), "--out", str(weekly)]
+                    if valid:
+                        self.assertEqual(cr.main(args), 0)
+                    else:
+                        with self.assertRaisesRegex(SystemExit, "invalid rift_floor"):
+                            cr.main(args)
+                        self.assertFalse(weekly.exists())
+                        weekly.write_bytes(make_synthetic_weekly(rift, make_synthetic_hero(), make_synthetic_account()))
+                    self.assertEqual(cr.main(["check", str(folder)]), 0 if valid else 1)
+
     def test_cli_make_check_decode_and_no_overwrite(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
@@ -145,7 +171,7 @@ class ChallengeRiftTests(unittest.TestCase):
                         "--floor",
                         "33333:44444",
                         "--pylon",
-                        "55555:0:12.5:34.5",
+                        "55555:1:12.5:34.5",
                         "--time-ms",
                         "240000",
                     ]
