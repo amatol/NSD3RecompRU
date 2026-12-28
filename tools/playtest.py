@@ -1,13 +1,14 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
-"""playtest.py: runs the closed-loop playtest smoke test (D3_PLAYTEST=rift) on a copy of a save.
+"""playtest.py: runs the closed-loop playtest bot (D3_PLAYTEST=rift or rift-fight) on a copy of a save.
 
     python3 tools/playtest.py --exe <build>/d3.exe --save <adventure save folder>
-        [--input "12:A 18:A"] [--timeout 180] [--log <file>] [--keep-save]
+        [--mode rift|rift-fight] [--fight-seconds 25] [--input "12:A 18:A"]
+        [--timeout 180] [--log <file>] [--keep-save]
 
 Copies the test save to a temporary folder (the original is never touched), starts the game
-hidden (D3_WINDOW_HIDDEN=1) with D3_PLAYTEST=rift, and checks for "playtest: pass" and exit
+hidden (D3_WINDOW_HIDDEN=1) with D3_PLAYTEST=<mode>, and checks for "playtest: pass" and exit
 code 0. Use --input to pass a D3_INPUT_SCRIPT that gets past the title and Continue menus into
-town (Adventure Mode, with a Nephalem Obelisk).
+an Adventure Mode town (Acts I-V).
 """
 import argparse
 import os
@@ -42,6 +43,7 @@ def terminate_game(proc: subprocess.Popen) -> None:
 def run_playtest(
     exe: pathlib.Path,
     save_dir: pathlib.Path,
+    mode: str,
     input_script: str,
     timeout: float,
     log_path: pathlib.Path,
@@ -49,7 +51,7 @@ def run_playtest(
 ) -> tuple[int, bool]:
     env = dict(os.environ)
     env.update(extra_env)
-    env["D3_PLAYTEST"] = "rift"
+    env["D3_PLAYTEST"] = mode
     env["D3_WINDOW_HIDDEN"] = "1"
     env["D3_SAVE_DIR"] = str(save_dir)
     if input_script:
@@ -80,6 +82,8 @@ def main() -> int:
     )
     ap.add_argument("--exe", type=pathlib.Path, required=True, help="path to the built d3 executable")
     ap.add_argument("--save", type=pathlib.Path, required=True, help="Adventure Mode save folder (copied, never modified)")
+    ap.add_argument("--mode", choices=["rift", "rift-fight"], default="rift", help="playtest mode (default: rift)")
+    ap.add_argument("--fight-seconds", type=int, default=None, help="override D3_PLAYTEST_FIGHT_SECONDS in rift-fight mode")
     ap.add_argument("--input", default="10:A 16:A 22:A", help="D3_INPUT_SCRIPT to reach town from the title screen")
     ap.add_argument("--timeout", type=float, default=180.0, help="hard timeout in seconds (default: 180)")
     ap.add_argument("--log", type=pathlib.Path, default=None, help="where to save the full game log")
@@ -98,6 +102,8 @@ def main() -> int:
         return 2
 
     extra_env: dict[str, str] = {}
+    if args.fight_seconds is not None:
+        extra_env["D3_PLAYTEST_FIGHT_SECONDS"] = str(args.fight_seconds)
     if args.game_dir:
         extra_env["D3_GAME_DIR"] = str(args.game_dir.resolve())
     if args.shader_cache:
@@ -110,7 +116,7 @@ def main() -> int:
 
     try:
         copy_save(save_src, save_copy)
-        rc, timed_out = run_playtest(exe, save_copy, args.input, args.timeout, log_path, extra_env)
+        rc, timed_out = run_playtest(exe, save_copy, args.mode, args.input, args.timeout, log_path, extra_env)
 
         text = log_path.read_text(errors="replace")
         playtest_lines = [line for line in text.splitlines() if line.startswith("playtest: ")]
