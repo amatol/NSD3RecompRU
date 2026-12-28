@@ -19,6 +19,10 @@
 // itself, beside somebody who still stands (the death menu's "Ally"). kRules says how to use the
 // skills that need care; RuleOf works the others out from what the game says about them.
 //
+// An AI hero's HUD is small, like a follower's (D3ModAiHeroSmallHud, in the patched
+// UIConsoleHUD.cpp), unless ai_hero_full_hud is on. With ai_hero_share on, it is given what the
+// person's hero has of Kanai's Cube, the Altar of Rites and the story (Share below).
+//
 // The camera and the "too far apart" rules of local co-op see the played hero as the active one
 // and the AI heroes as players who put their controller down (D3ModAiHeroActivity, in the
 // patched LocalPlayerClamping.cpp), so the camera follows the person.
@@ -50,6 +54,7 @@
 #include "X/Common/Networking/GameMessage.h"
 #include "X/Common/Player.h"
 #include "X/Common/Powers/PowersCommon.h"
+#include "X/Common/Quests/Quests.h"
 #include "X/Common/SNO/SNOFiles.h"
 #include "X/Common/WorldPlace.h"
 
@@ -91,6 +96,10 @@ void OnButton1(const UIID & id, const int32 nControllerIndex);
 BOOL PlayersAreLocalToEachOther(const Player & tPlayer0, const Player & tPlayer1);  // X/Common/Player.cpp
 BOOL ACDWarpToACD(ActorCommonData & tACDToWarp, const ActorCommonData & tACDTarget, const PlayerWarpReason eReason, float flMinWarpRadius);  // X/Common/World.cpp
 int32 PlayerGetNumAvailableSkillSlots(const ActorCommonData & tACDPlayer);  // X/Common/Player.cpp
+PlayerSavedQuest * PlayerGetSavedQuest(Player & tPlayer, SNO snoQuest);  // X/Common/Player.cpp
+PlayerSavedQuest * PlayerAddSavedQuest(Player & tPlayer, SNO snoQuest);  // X/Common/Player.cpp
+void PlayerSendHeroStateExtractedLegendariesToClient(const Player & tPlayer);  // X/Server/SPlayer.cpp
+void ACDInventoryEquipmentOrSkillChanged(ActorCommonData & tACD);  // X/Common/ActorInventory.cpp
 uint32 CGameGetPredictedServerTime();
 void MessageSendToServer(GameMessageType eType, void * pMessage, uint32 dwMessageSize, const Player * ptPlayer);
 uint64_t D3ModNpadMaskForButton(int32 eButton);  // src/mods/npad_mask_for_button.inc
@@ -940,6 +949,174 @@ bool D3ModAiHeroGathers(int nHero)
     return nHero > 0 && nHero < kSlots && (g_nGather >> ControllerOf(nHero) & 1);
 }
 
+// Whether this player's HUD is an AI hero's small one (X/Client/UserInterface/Console/
+// UIConsoleHUD.cpp's patch): not while the person plays that hero.
+bool D3ModAiHeroSmallHud(const Player * ptPlayer)
+{
+    const int nHero = D3ModAiHeroOf(ptPlayer);
+    return nHero > 0 && d3_mod_int("ai_hero_control", 0) != nHero && !d3_mod_on("ai_hero_full_hud");
+}
+
+namespace {
+
+// How far the story quests went, merged: a quest the person's hero is further in, or finished,
+// is that far for the AI hero too. Returns how many changed.
+int ShareQuestHistory(const Player & tFrom, Player & tTo)
+{
+    const int32 kFinished = -3;
+    int nNew = 0;
+    for (const PlayerQuestHistoryEntry & tHas : tFrom.tHeroStateData.tQuestHistory)
+    {
+        if (tHas.snoQuest == SNO_NONE)
+            continue;
+        for (PlayerQuestHistoryEntry & t : tTo.tHeroStateData.tQuestHistory)
+        {
+            if (t.snoQuest != SNO_NONE && t.snoQuest != tHas.snoQuest)
+                continue;
+            if (t.snoQuest == SNO_NONE ||
+                (t.nStepUID != tHas.nStepUID && t.nStepUID != kFinished &&
+                 (tHas.nStepUID == kFinished || QuestStepIsReachableByStep(tHas.snoQuest, t.nStepUID, tHas.nStepUID))))
+            {
+                t = tHas;
+                ++nNew;
+            }
+            break;
+        }
+    }
+    if (nNew)
+        tTo.uConsoleSyncFlags |= 1 << PCSF_QUEST_HISTORY;
+    return nNew;
+}
+
+// The quests begun and not finished, for the AI hero to go on with. Those it has finished stay so.
+int ShareSavedQuests(const Player & tFrom, Player & tTo)
+{
+    int nNew = 0;
+    for (const PlayerSavedQuest & tHas : tFrom.tHeroStateData.tSavedQuest)
+    {
+        if (tHas.snoQuest == SNO_NONE)
+            continue;
+        bool bFinished = false;
+        for (const PlayerQuestHistoryEntry & t : tTo.tHeroStateData.tQuestHistory)
+            bFinished = bFinished || (t.snoQuest == tHas.snoQuest && t.nStepUID == -3);
+        PlayerSavedQuest * pt = PlayerGetSavedQuest(tTo, tHas.snoQuest);
+        if (bFinished || (pt && (pt->nCurrentStepUID == tHas.nCurrentStepUID ||
+                                 !QuestStepIsReachableByStep(tHas.snoQuest, pt->nCurrentStepUID, tHas.nCurrentStepUID))))
+            continue;
+        if (!pt)
+            pt = PlayerAddSavedQuest(tTo, tHas.snoQuest);
+        if (!pt)
+            break;
+        *pt = tHas;
+        ++nNew;
+    }
+    if (nNew)
+        tTo.uConsoleSyncFlags |= 1 << PCSF_SAVED_QUESTS;
+    return nNew;
+}
+
+// The legendary powers extracted in Kanai's Cube.
+int ShareCube(const Player & tFrom, Player & tTo)
+{
+    const ExtractedLegendariesData & tHas = tFrom.tCrafterSavedData.tExtractedLegendariesData;
+    ExtractedLegendariesData & t = tTo.tCrafterSavedData.tExtractedLegendariesData;
+    const int32 nMost = sizeof(t.gbidExtractedLegendaries) / sizeof(t.gbidExtractedLegendaries[0]);
+    int nNew = 0;
+    for (int32 i = 0; i < tHas.nExtractedLegendariesCount && t.nExtractedLegendariesCount < nMost; ++i)
+    {
+        const GBID gbid = tHas.gbidExtractedLegendaries[i];
+        bool bHas = false;
+        for (int32 j = 0; !bHas && j < t.nExtractedLegendariesCount; ++j)
+            bHas = t.gbidExtractedLegendaries[j] == gbid;
+        // Contains also knows other items with the same power, but looks each of them up.
+        if (bHas || t.Contains(gbid))
+            continue;
+        t.gbidExtractedLegendaries[t.nExtractedLegendariesCount++] = gbid;
+        ++nNew;
+    }
+    if (nNew)
+        PlayerSendHeroStateExtractedLegendariesToClient(tTo);
+    return nNew;
+}
+
+// The seals broken at the Altar of Rites, and their powers.
+int ShareAltar(const ActorCommonData & tFrom, ActorCommonData & tTo)
+{
+    const uint32 dwHad = tTo.AttributesGetInt(ATTRIBUTE_DARK_ALCHEMY_UNLOCKED_NODES);
+    const uint32 dwNew = tFrom.AttributesGetInt(ATTRIBUTE_DARK_ALCHEMY_UNLOCKED_NODES) & ~dwHad;
+    if (!dwNew)
+        return 0;
+    tTo.AttributesSetInt(ATTRIBUTE_DARK_ALCHEMY_UNLOCKED_NODES, dwHad | dwNew);
+    tTo.ApplyAllPassives(FALSE);
+    // One seal lifts the level requirement of worn gear.
+    ACDInventoryEquipmentOrSkillChanged(tTo);
+    int nNew = 0;
+    for (uint32 dw = dwNew; dw; dw &= dw - 1)
+        ++nNew;
+    return nNew;
+}
+
+// Setting ai_hero_share, once a second: each AI hero gets what the person's own hero (player 1) has
+// and it lacks. It only ever adds, only to AI heroes, and is saved with them. What a quest gave as a
+// reward isn't shared, so an AI hero still gets its own.
+void Share()
+{
+    struct Seen { uint64_t uFrom, uTo; uint32 dwJoined; int32 nPowers; };
+    static Seen s_seen[kSlots];
+    static uint32 s_dwLast;
+    const uint32 dwNow = GameGetServerTime();
+    if (dwNow < s_dwLast)  // another game
+        memset(s_seen, 0, sizeof s_seen);
+    else if (dwNow - s_dwLast < 60)
+        return;
+    s_dwLast = dwNow;
+    if (!d3_mod_on("ai_hero_share"))
+    {
+        memset(s_seen, 0, sizeof s_seen);
+        return;
+    }
+    Player * ptFrom = NULL;
+    for (Player * pt = PlayerGetFirstInGame(); pt; pt = PlayerGetNextInGame(pt))
+    {
+        if (pt->nControllerIndex == 0)
+            ptFrom = pt;
+    }
+    const ActorCommonData * ptHas = ptFrom ? ACDTryToGet(ptFrom->idPlayerACD) : NULL;
+    if (!ptHas || !ptHas->IsInWorld() || ptHas->IsLoading())
+        return;
+    for (Player * pt = PlayerGetFirstInGame(); pt; pt = PlayerGetNextInGame(pt))
+    {
+        ActorCommonData * ptHero = D3ModAiHeroOf(pt) && PlayersAreLocalToEachOther(*pt, *ptFrom) ? ACDTryToGet(pt->idPlayerACD) : NULL;
+        const int c = pt->nControllerIndex;
+        if (!ptHero || c <= 0 || c >= kSlots || !ptHero->IsInWorld() || ptHero->IsLoading())
+            continue;
+        Seen & tSeen = s_seen[c];
+        const bool bFirst = tSeen.uFrom != ptFrom->uHeroId || tSeen.uTo != pt->uHeroId || tSeen.dwJoined != pt->dwJoinTime;
+        const int32 nPowers = ptFrom->tCrafterSavedData.tExtractedLegendariesData.nExtractedLegendariesCount;
+        const int nCube = bFirst || tSeen.nPowers != nPowers ? ShareCube(*ptFrom, *pt) : 0;
+        const int nSeals = ShareAltar(*ptHas, *ptHero);
+        // Quests under way are the same for everybody once in the game, so only as it joins.
+        const int nBegun = bFirst ? ShareSavedQuests(*ptFrom, *pt) : 0;
+        const int nQuests = ShareQuestHistory(*ptFrom, *pt);
+        HeroStateData & tTo = pt->tHeroStateData;
+        const HeroStateData & tHas = ptFrom->tHeroStateData;
+        if (tTo.eHighestUnlockedAct < tHas.eHighestUnlockedAct)
+            tTo.eHighestUnlockedAct = tHas.eHighestUnlockedAct;
+        const uint32 dwWays = tHas.tSavedData.m_ActivatedWaypoints & ~tTo.tSavedData.m_ActivatedWaypoints;
+        if (dwWays)
+        {
+            tTo.tSavedData.m_ActivatedWaypoints |= dwWays;
+            ptHero->MarkHeroStateWaypointsChanged();
+        }
+        tSeen = Seen{ptFrom->uHeroId, pt->uHeroId, pt->dwJoinTime, nPowers};
+        if (nCube || nSeals || nQuests || nBegun || dwWays)
+            fprintf(stderr, "ai heroes: AI hero %d gets %d cube powers, %d altar seals, %d story quests, %d begun quests%s\n",
+                    kSlots - c, nCube, nSeals, nQuests, nBegun, dwWays ? ", waypoints" : "");
+    }
+}
+
+}  // namespace
+
 // Each server update (D3ModCheatsUpdate): a hero the port plays that is in another world than the
 // person's for two seconds is brought there. A Town Portal takes every local hero along by starting
 // the same recall on each, and skips one that already has; a skill used at that moment stops the
@@ -951,6 +1128,7 @@ void D3ModAiHeroesServerUpdate()
     const int nLead = g_nLeadNow;
     if (nLead < 0)
         return;
+    Share();
     Player * ptLead = NULL;
     for (Player * pt = PlayerGetFirstInGame(); pt; pt = PlayerGetNextInGame(pt))
     {
