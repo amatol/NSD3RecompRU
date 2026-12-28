@@ -554,7 +554,7 @@ def validate_weekly(schema: Schema, data: bytes) -> tuple[list[str], dict[str, o
             rift_floor = py_map.get("rift_floor")
             if not isinstance(sno_pylon, int) or sno_pylon <= 0:
                 errors.append(f"pylon {idx}: missing or invalid sno_pylon")
-            if not isinstance(rift_floor, int) or rift_floor < 0 or (floors and rift_floor >= len(floors)):
+            if not isinstance(rift_floor, int) or not 1 <= rift_floor <= len(floors):
                 errors.append(f"pylon {idx}: invalid rift_floor {rift_floor!r}")
 
         has_ms = isinstance(time_ms, int) and time_ms > 0
@@ -898,7 +898,7 @@ def build_parser() -> argparse.ArgumentParser:
     p_mk.add_argument("--boss", type=lambda s: int(s, 0), default=None, help="rift guardian actor SNO")
     p_mk.add_argument("--dungeon-finder", type=lambda s: int(s, 0), default=None, help="dungeon finder SNO")
     p_mk.add_argument("--floor", action="append", help="floor world_sno[:population_hash] (repeatable, 1..10)")
-    p_mk.add_argument("--pylon", action="append", help="pylon sno:floor:x:y (repeatable, 0..5)")
+    p_mk.add_argument("--pylon", action="append", help="pylon sno:floor:x:y (floors start at 1, up to 5 pylons)")
     p_mk.add_argument("--time-ms", type=int, default=None, help="target completion time in ms (default: 900000)")
     p_mk.set_defaults(func=cmd_make)
 
