@@ -570,6 +570,8 @@ static const char * const kD3ModGameplayRows[][3] = {
      "Carry any number of blood shards, like gold. Turned off, extra shards stay but no more are picked up."},
     {"Challenge rifts", "set challenge -=off|rotate",
      "Challenge Rifts offline, from files you saved in rift_data. Rotate takes turns."},
+    {"Record Greater Rifts", "on challenge_recorder",
+     "Save the layout of each solo Greater Rift finished in time under challenge_snapshots in your save folder."},
     {"PlayStation exclusives", "on exclusives",
      "The Last of Us rift monsters and the Guise of the Colossi transmog."},
     {"Other editions' cosmetics", "on edition_cosmetics",

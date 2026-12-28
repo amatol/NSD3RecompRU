@@ -269,6 +269,27 @@ corruption and the developer keys.
   existing file. Note that a generated `challengerift_NN.dat` file embeds your hero and
   account save data — review before sharing one.
 
+### Record a Greater Rift
+
+Turn on **Record Greater Rifts** in the Mods menu (off by default). Finish a solo
+Greater Rift within the time limit. The recorder saves a new `rift_<seed>_<number>.dat`
+under `challenge_snapshots` in your save folder. It skips regular Nephalem Rifts,
+Challenge Rifts, co-op and runs over the time limit. Recording works with Challenge
+Rifts turned off.
+
+The snapshot holds the layout and completion time only. **The weekly file you make
+from it includes your hero and account data.** Keep it private. After saving and
+leaving the game, use your own profile and the snapshot path from the log:
+
+```sh
+python3 tools/challenge_rift.py make --hero <profile>/heroes/<id>.dat --snapshot <save>/challenge_snapshots/<file>.dat --out <game>/rift_data/challengerift_01.dat
+python3 tools/challenge_rift.py check <game>/rift_data
+```
+
+Choose an unused number. Enable **Challenge rifts** and choose Challenge Rift in
+Game Settings to play it. With several weekly files, select the file number in
+the mods page to play that specific run.
+
 ## Unlocks and rewards
 
 - `-DD3_MOD_EXCLUSIVES=1`: the two Reaper of Souls extras that were PlayStation's alone,

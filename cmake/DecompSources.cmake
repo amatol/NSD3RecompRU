@@ -1481,6 +1481,10 @@ list(APPEND D3_DECOMP_SOURCES "${PROJECT_SOURCE_DIR}/src/mods/challenge.cpp")
 set_source_files_properties("${PROJECT_SOURCE_DIR}/src/mods/challenge.cpp" PROPERTIES COMPILE_DEFINITIONS
     "D3_MOD_CHALLENGE_DIR=\"${D3_GAME_DIR}/rift_data\"")
 
+# Record completed Greater Rifts independently of the offline Challenge Rifts setting.
+set(D3_MOD_CHALLENGE_RECORDER "" CACHE STRING "Mod: record successful solo Greater Rifts (1 to enable)")
+list(APPEND D3_DECOMP_SOURCES "${PROJECT_SOURCE_DIR}/src/mods/challenge_recorder.cpp")
+
 # D3_MOD_QOL (setting qol): quality-of-life tweaks for offline play, comma-separated:
 #   InstantPortal  Town Portal skips its 3-second channel;
 #   InstantIdentify  identifying an item, and the Book of Cain, take no time;

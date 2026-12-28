@@ -323,6 +323,15 @@
     "labels": ["Every 15 days", "Every 30 days", "Every 60 days", "Every 90 days"]
   },
   {
+    "id": "D3_MOD_CHALLENGE_RECORDER",
+    "title": "Record Greater Rifts",
+    "group": "Seasons and events",
+    "description": "Save each solo Greater Rift you finish in time to challenge_snapshots in the save folder. Use tools/challenge_rift.py make --snapshot to turn a layout into a Challenge Rift.",
+    "type": "toggle",
+    "default": "",
+    "pattern": "^1$"
+  },
+  {
     "id": "D3_MOD_CHALLENGE",
     "title": "Challenge Rifts",
     "group": "Seasons and events",
