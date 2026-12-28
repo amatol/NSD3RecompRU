@@ -438,7 +438,8 @@ bool CanStart(const ActorCommonData & tHero, SNO snoPower, const ActorCommonData
 }
 
 // One look at the world, 20 times a second, and what the hero's controller does about it.
-void Think(Player & tPlayer, ActorCommonData & tHero, ActorCommonData & tLeader, Mind & tMind, int64_t nNow, float flFollow)
+// Returns true when an enemy was targeted in engagement range.
+bool Think(Player & tPlayer, ActorCommonData & tHero, ActorCommonData & tLeader, Mind & tMind, int64_t nNow, float flFollow)
 {
     const WorldPlace tHere = tHero.GetPlace(), tLead = tLeader.GetPlace();
     const Vector3D p = tHere.wp;
@@ -685,6 +686,7 @@ void Think(Player & tPlayer, ActorCommonData & tHero, ActorCommonData & tLeader,
         y = (int)(sy * flScale);
     }
     d3_ai_pad(tPlayer.nControllerIndex, x, y, nButton);
+    return ptFoe != NULL;
 }
 
 // A fallen AI hero gets up after ten seconds, as "Ally" in the death menu does, when the game
@@ -1208,4 +1210,20 @@ bool D3ModAiHeroMustChoose(int32 nController)
 bool D3ModAiHeroMayUse(int32 nController)
 {
     return !D3ModAiHeroPlayed(nController);
+}
+
+// One combat tick for an autonomous hero (used by playtest.cpp in rift-fight mode).
+// Returns true when a hostile enemy was targeted in engagement range.
+bool D3ModAiHeroFightStep(Player & tPlayer, ActorCommonData & tHero, int64_t nNow)
+{
+    const int c = tPlayer.nControllerIndex;
+    if (c < 0 || c >= kSlots)
+        return false;
+    return Think(tPlayer, tHero, tHero, g_minds[c], nNow, 999.f);
+}
+
+void D3ModAiHeroResetMind(int32 nController)
+{
+    if (nController >= 0 && nController < kSlots)
+        g_minds[nController] = Mind{};
 }
