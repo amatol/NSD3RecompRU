@@ -13,6 +13,7 @@
 #include <string>
 #include <vector>
 
+#include "mods/localization.h"
 #include "mods/stats.h"
 
 // The game's (absent from builds without it, such as the dedicated probe).
@@ -33,7 +34,7 @@ double g_resetAskedAt = -10;
 const char * ClassName(int c)
 {
     static const char * const names[] = {"Demon Hunter", "Barbarian", "Wizard", "Witch Doctor", "Monk", "Crusader", "Necromancer"};
-    return c >= 0 && c < 7 ? names[c] : "Hero";
+    return D3UiLocalize(c >= 0 && c < 7 ? names[c] : "Hero");
 }
 
 // 1234567 -> "1,234,567"
@@ -71,9 +72,9 @@ std::string Duration(double seconds)
     const long long s = (long long)seconds;
     char buf[64];
     if (s >= 3600)
-        snprintf(buf, sizeof buf, "%lld h %02lld min", s / 3600, (s / 60) % 60);
+        snprintf(buf, sizeof buf, D3UiLocalize("%lld h %02lld min"), s / 3600, (s / 60) % 60);
     else
-        snprintf(buf, sizeof buf, "%lld min %02lld s", s / 60, s % 60);
+        snprintf(buf, sizeof buf, D3UiLocalize("%lld min %02lld s"), s / 60, s % 60);
     return buf;
 }
 
@@ -264,9 +265,9 @@ void List(const char * id, const std::vector<Entry> & entries, const char * name
     }
     ImGui::EndTable();
     if (matched > shown)
-        ImGui::TextDisabled("...and %zu more: search to narrow the list.", matched - shown);
+        ImGui::TextDisabled(D3UiLocalize("...and %zu more: search to narrow the list."), matched - shown);
     else if (matched == 0)
-        ImGui::TextDisabled(search.empty() ? "Nothing yet." : "Nothing matches the search.");
+        ImGui::TextDisabled(search.empty() ? D3UiLocalize("Nothing yet.") : D3UiLocalize("Nothing matches the search."));
 }
 
 }  // namespace
@@ -275,7 +276,7 @@ void D3OverlayStats()
 {
     if (!D3ModStatsGet)
     {
-        ImGui::TextDisabled("Statistics are kept by the game, which this build doesn't have.");
+        ImGui::TextDisabled(D3UiLocalize("Statistics are kept by the game, which this build doesn't have."));
         return;
     }
     if (ImGui::GetTime() - g_readAt > 0.5)
@@ -291,20 +292,20 @@ void D3OverlayStats()
     }
 
     ImGui::PushTextWrapPos(0);
-    ImGui::TextDisabled("Counted for heroes in games this machine runs (on your own or hosting), from when this mod was added. "
-                        "Saved in %s.", g_snapshot.file.c_str());
+    ImGui::TextDisabled(D3UiLocalize("Counted for heroes in games this machine runs (on your own or hosting), from when this mod was added. "
+                        "Saved in %s."), g_snapshot.file.c_str());
     ImGui::PopTextWrapPos();
 
     auto heroLabel = [](const Hero & h) {
-        std::string s = (h.name.empty() ? std::string("(no name)") : h.name) + "  - " + ClassName(h.playerClass) + ", level " + std::to_string(h.level);
-        if (h.paragon > 0) s += ", paragon " + std::to_string(h.paragon);
-        if (h.inGame) s += "  (playing)";
+        std::string s = (h.name.empty() ? std::string(D3UiLocalize("(no name)")) : h.name) + D3UiLocalize("  - ") + ClassName(h.playerClass) + D3UiLocalize(", level ") + std::to_string(h.level);
+        if (h.paragon > 0) s += D3UiLocalize(", paragon ") + std::to_string(h.paragon);
+        if (h.inGame) s += D3UiLocalize("  (playing)");
         return s;
     };
-    const std::string current = g_hero == 0 ? "All heroes together" : heroLabel(g_snapshot.heroes[g_hero - 1]);
-    if (ImGui::BeginCombo("Hero", current.c_str()))
+    const std::string current = g_hero == 0 ? D3UiLocalize("All heroes together") : heroLabel(g_snapshot.heroes[g_hero - 1]);
+    if (ImGui::BeginCombo(D3UiLocalize("Hero"), current.c_str()))
     {
-        if (ImGui::Selectable("All heroes together", g_hero == 0)) g_heroId = 0;
+        if (ImGui::Selectable(D3UiLocalize("All heroes together"), g_hero == 0)) g_heroId = 0;
         for (size_t i = 0; i < g_snapshot.heroes.size(); i++)
         {
             ImGui::PushID((int)i);
@@ -315,95 +316,95 @@ void D3OverlayStats()
     }
     const std::map<std::string, double> v = Values();
 
-    if (ImGui::CollapsingHeader("Overview", ImGuiTreeNodeFlags_DefaultOpen) && BeginRows("overview"))
+    if (ImGui::CollapsingHeader(D3UiLocalize("Overview"), ImGuiTreeNodeFlags_DefaultOpen) && BeginRows("overview"))
     {
-        Row("Time played", Duration(Get(v, "seconds")));
-        Row("Monsters killed", Whole(Get(v, "kills")));
-        Row("Elites killed (champions and rares)", Whole(Get(v, "kills.champion") + Get(v, "kills.rare")));
-        Row("Treasure goblins killed", Whole(Get(v, "goblins")));
-        Row("Deaths", Whole(Get(v, "deaths")));
-        Row("Gold picked up", Whole(Get(v, "gold")));
-        Row("Blood shards picked up", Whole(Get(v, "blood_shards")));
-        Row("Legendary items found", Whole(Get(v, "legendaries")));
-        Row("Set items found", Whole(Get(v, "set_items")));
-        Row("Ancient items found", Whole(Get(v, "ancients")));
-        Row("Primal items found", Whole(Get(v, "primals")));
+        Row(D3UiLocalize("Time played"), Duration(Get(v, "seconds")));
+        Row(D3UiLocalize("Monsters killed"), Whole(Get(v, "kills")));
+        Row(D3UiLocalize("Elites killed (champions and rares)"), Whole(Get(v, "kills.champion") + Get(v, "kills.rare")));
+        Row(D3UiLocalize("Treasure goblins killed"), Whole(Get(v, "goblins")));
+        Row(D3UiLocalize("Deaths"), Whole(Get(v, "deaths")));
+        Row(D3UiLocalize("Gold picked up"), Whole(Get(v, "gold")));
+        Row(D3UiLocalize("Blood shards picked up"), Whole(Get(v, "blood_shards")));
+        Row(D3UiLocalize("Legendary items found"), Whole(Get(v, "legendaries")));
+        Row(D3UiLocalize("Set items found"), Whole(Get(v, "set_items")));
+        Row(D3UiLocalize("Ancient items found"), Whole(Get(v, "ancients")));
+        Row(D3UiLocalize("Primal items found"), Whole(Get(v, "primals")));
         ImGui::EndTable();
     }
-    if (ImGui::CollapsingHeader("Rifts and bounties", ImGuiTreeNodeFlags_DefaultOpen) && BeginRows("rifts"))
+    if (ImGui::CollapsingHeader(D3UiLocalize("Rifts and bounties"), ImGuiTreeNodeFlags_DefaultOpen) && BeginRows("rifts"))
     {
-        Row("Nephalem Rifts completed", Whole(Get(v, "rifts")));
-        Row("Greater Rifts completed in time", Whole(Get(v, "greater_rifts")));
+        Row(D3UiLocalize("Nephalem Rifts completed"), Whole(Get(v, "rifts")));
+        Row(D3UiLocalize("Greater Rifts completed in time"), Whole(Get(v, "greater_rifts")));
         const double best = Get(v, "greater_rift_best");
-        Row("Highest Greater Rift", best > 0 ? Whole(best) + (Get(v, "greater_rift_best_ms") > 0 ? "  in " + RiftTime(Get(v, "greater_rift_best_ms")) : "") : "-");
-        Row("Bounties completed", Whole(Get(v, "bounties")));
+        Row(D3UiLocalize("Highest Greater Rift"), best > 0 ? Whole(best) + (Get(v, "greater_rift_best_ms") > 0 ? D3UiLocalize("  in ") + RiftTime(Get(v, "greater_rift_best_ms")) : "") : "-");
+        Row(D3UiLocalize("Bounties completed"), Whole(Get(v, "bounties")));
         ImGui::EndTable();
     }
-    if (ImGui::CollapsingHeader("Kills by type") && BeginRows("kinds"))
+    if (ImGui::CollapsingHeader(D3UiLocalize("Kills by type")) && BeginRows("kinds"))
     {
-        Row("Normal monsters", Whole(Get(v, "kills.normal")));
-        Row("Champions (blue)", Whole(Get(v, "kills.champion")));
-        Row("Rares (yellow)", Whole(Get(v, "kills.rare")));
-        Row("Rare minions", Whole(Get(v, "kills.minion")));
-        Row("Uniques", Whole(Get(v, "kills.unique")));
-        Row("Bosses", Whole(Get(v, "kills.boss")));
+        Row(D3UiLocalize("Normal monsters"), Whole(Get(v, "kills.normal")));
+        Row(D3UiLocalize("Champions (blue)"), Whole(Get(v, "kills.champion")));
+        Row(D3UiLocalize("Rares (yellow)"), Whole(Get(v, "kills.rare")));
+        Row(D3UiLocalize("Rare minions"), Whole(Get(v, "kills.minion")));
+        Row(D3UiLocalize("Uniques"), Whole(Get(v, "kills.unique")));
+        Row(D3UiLocalize("Bosses"), Whole(Get(v, "kills.boss")));
         ImGui::EndTable();
     }
-    if (ImGui::CollapsingHeader("Combat") && BeginRows("combat"))
+    if (ImGui::CollapsingHeader(D3UiLocalize("Combat")) && BeginRows("combat"))
     {
-        Row("Damage dealt", Big(Get(v, "damage_done")));
-        Row("Biggest hit", Big(Get(v, "biggest_hit")));
+        Row(D3UiLocalize("Damage dealt"), Big(Get(v, "damage_done")));
+        Row(D3UiLocalize("Biggest hit"), Big(Get(v, "biggest_hit")));
         const double hits = Get(v, "hits");
         char rate[32];
         snprintf(rate, sizeof rate, "%.1f%%", hits > 0 ? 100.0 * Get(v, "crits") / hits : 0.0);
-        Row("Critical hits (share of hits)", Whole(Get(v, "crits")) + " (" + rate + ")");
-        Row("Damage taken", Big(Get(v, "damage_taken")));
-        Row("Healing received", Big(Get(v, "healing_received")));
-        Row("Potions drunk", Whole(Get(v, "potions")));
-        Row("Health globes picked up", Whole(Get(v, "health_globes")));
+        Row(D3UiLocalize("Critical hits (share of hits)"), Whole(Get(v, "crits")) + " (" + rate + ")");
+        Row(D3UiLocalize("Damage taken"), Big(Get(v, "damage_taken")));
+        Row(D3UiLocalize("Healing received"), Big(Get(v, "healing_received")));
+        Row(D3UiLocalize("Potions drunk"), Whole(Get(v, "potions")));
+        Row(D3UiLocalize("Health globes picked up"), Whole(Get(v, "health_globes")));
         ImGui::EndTable();
     }
-    if (ImGui::CollapsingHeader("Crafting and trading") && BeginRows("crafting"))
+    if (ImGui::CollapsingHeader(D3UiLocalize("Crafting and trading")) && BeginRows("crafting"))
     {
-        Row("Items salvaged", Whole(Get(v, "salvaged")));
-        Row("Items crafted (Blacksmith, Jeweler)", Whole(Get(v, "crafted")));
-        Row("Kanai's Cube recipes used", Whole(Get(v, "cube")));
-        Row("Legendary gem ranks gained", Whole(Get(v, "gem_upgrades")));
-        Row("Items enchanted", Whole(Get(v, "enchanted")));
-        Row("Items transmogrified", Whole(Get(v, "transmogs")));
-        Row("Items bought", Whole(Get(v, "bought")));
-        Row("Items sold", Whole(Get(v, "sold")));
-        Row("Reusable Parts picked up", Whole(Get(v, "mat.reusable_parts")));
-        Row("Arcane Dust picked up", Whole(Get(v, "mat.arcane_dust")));
-        Row("Veiled Crystals picked up", Whole(Get(v, "mat.veiled_crystal")));
-        Row("Death's Breath picked up", Whole(Get(v, "mat.deaths_breath")));
-        Row("Forgotten Souls picked up", Whole(Get(v, "mat.forgotten_soul")));
+        Row(D3UiLocalize("Items salvaged"), Whole(Get(v, "salvaged")));
+        Row(D3UiLocalize("Items crafted (Blacksmith, Jeweler)"), Whole(Get(v, "crafted")));
+        Row(D3UiLocalize("Kanai's Cube recipes used"), Whole(Get(v, "cube")));
+        Row(D3UiLocalize("Legendary gem ranks gained"), Whole(Get(v, "gem_upgrades")));
+        Row(D3UiLocalize("Items enchanted"), Whole(Get(v, "enchanted")));
+        Row(D3UiLocalize("Items transmogrified"), Whole(Get(v, "transmogs")));
+        Row(D3UiLocalize("Items bought"), Whole(Get(v, "bought")));
+        Row(D3UiLocalize("Items sold"), Whole(Get(v, "sold")));
+        Row(D3UiLocalize("Reusable Parts picked up"), Whole(Get(v, "mat.reusable_parts")));
+        Row(D3UiLocalize("Arcane Dust picked up"), Whole(Get(v, "mat.arcane_dust")));
+        Row(D3UiLocalize("Veiled Crystals picked up"), Whole(Get(v, "mat.veiled_crystal")));
+        Row(D3UiLocalize("Death's Breath picked up"), Whole(Get(v, "mat.deaths_breath")));
+        Row(D3UiLocalize("Forgotten Souls picked up"), Whole(Get(v, "mat.forgotten_soul")));
         ImGui::EndTable();
     }
     ImGui::Spacing();
-    ImGui::TextUnformatted("Search the lists below:");
+    ImGui::TextUnformatted(D3UiLocalize("Search the lists below:"));
     ImGui::SetNextItemWidth(-1.0f);
-    ImGui::InputTextWithHint("##search", "part of a name, such as skeleton", g_search, sizeof g_search);
-    if (ImGui::CollapsingHeader("Kills by monster"))
+    ImGui::InputTextWithHint("##search", D3UiLocalize("part of a name, such as skeleton"), g_search, sizeof g_search);
+    if (ImGui::CollapsingHeader(D3UiLocalize("Kills by monster")))
     {
-        List("monsters", Gather(v, "kill.", nullptr, true), "Monster", "Kills", nullptr, false, 400);
+        List("monsters", Gather(v, "kill.", nullptr, true), D3UiLocalize("Monster"), D3UiLocalize("Kills"), nullptr, false, 400);
     }
-    if (ImGui::CollapsingHeader("Killed by"))
+    if (ImGui::CollapsingHeader(D3UiLocalize("Killed by")))
     {
-        List("killers", Gather(v, "death_by/", nullptr, false), "Monster", "Deaths", nullptr, false, 200);
+        List("killers", Gather(v, "death_by/", nullptr, false), D3UiLocalize("Monster"), D3UiLocalize("Deaths"), nullptr, false, 200);
     }
-    if (ImGui::CollapsingHeader("Skills"))
+    if (ImGui::CollapsingHeader(D3UiLocalize("Skills")))
     {
         std::vector<Entry> skills = Gather(v, "skill_uses/", "skill_damage/", false);
         std::sort(skills.begin(), skills.end(), [](const Entry & a, const Entry & b) { return a.second != b.second ? a.second > b.second : a.count > b.count; });
-        ImGui::TextWrapped("Uses count active class skills. A dash means damage was recorded without a counted use.");
-        List("skills", skills, "Skill or power", "Uses", "Damage", true, 200);
+        ImGui::TextWrapped(D3UiLocalize("Uses count active class skills. A dash means damage was recorded without a counted use."));
+        List("skills", skills, D3UiLocalize("Skill or power"), D3UiLocalize("Uses"), D3UiLocalize("Damage"), true, 200);
     }
 
     ImGui::Spacing();
     const bool asking = ImGui::GetTime() - g_resetAskedAt < 5;
     // One ID whatever the label says, so the cursor stays on it for the second press.
-    if (ImGui::Button(asking ? "Press again to forget every hero's statistics###reset" : "Reset statistics###reset"))
+    if (ImGui::Button(asking ? D3UiLocalize("Press again to forget every hero's statistics###reset") : D3UiLocalize("Reset statistics###reset")))
     {
         if (asking)
         {

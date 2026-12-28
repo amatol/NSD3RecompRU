@@ -69,7 +69,7 @@ bool D3EnumItemAffixes(ACDID idACDItem, PlayerClass ePlayerClass, AffixInfoArray
     }
     if (D3ModEnchantCanAdd(*ptACDItem) && ptACDItem->listIdentifiedAffixGBIDs.Count() > 0)
     {
-        CRefString sAdd("{icon:bullet} Add a new property");
+        CRefString sAdd(D3UiLocalize("{icon:bullet} Add a new property"));
         arAffixes.push_back(AffixInfo(D3_ENCHANT_ADD, FALSE, sAdd));
     }
     return true;
@@ -99,7 +99,7 @@ bool D3EnumReplacementItemAffixes(ACDID idACDItem, PlayerClass ePlayerClass, GBI
             if (gbidSelected == D3_ENCHANT_ADD)
             {
                 gbidShown = D3_ENCHANT_ADD;
-                sText = "{icon:bullet} Leave it empty";
+                sText = D3UiLocalize("{icon:bullet} Leave it empty");
             }
         }
         else
