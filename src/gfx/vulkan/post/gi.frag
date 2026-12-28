@@ -29,11 +29,15 @@ vec3 viewpos(vec2 px, float d)
     float t = dist(d);
     return vec3((uv.x * 2.0 - 1.0) * t / p.proj.x, (1.0 - uv.y * 2.0) * t / p.proj.y, t);
 }
+// A colour that can be gathered: not a number, below 0 and infinity (which an HDR scene can hold)
+// are taken out, or one such pixel would spread over the screen from frame to frame (issue #620).
+float sane(float v) { return v >= 0.0 ? min(v, 64.0) : 0.0; }
+vec3 sane(vec3 v) { return vec3(sane(v.r), sane(v.g), sane(v.b)); }
 vec3 gicolor(vec2 px)
 {
-    vec3 s = texelFetch(scene, ivec2(px), 0).rgb;
+    vec3 s = sane(texelFetch(scene, ivec2(px), 0).rgb);
     if (p.scale.x < 0.5) return s;
-    vec3 f = texelFetch(drawn, ivec2(px) / 2, 0).rgb;
+    vec3 f = sane(texelFetch(drawn, ivec2(px) / 2, 0).rgb);
     const vec3 luma = vec3(0.299, 0.587, 0.114);
     return mix(f, s, smoothstep(0.4, 0.7, dot(f, luma) / max(dot(s, luma), 1e-4)));
 }

@@ -526,5 +526,88 @@ int main(int argc, char ** argv)
         printf("14-strobe: %s; steady %.3f, first white frame %.3f, after 3 s of white %.3f\n", done ? "drawn" : "not drawn",
                steady, flash, later);
     }
-    return 0;
+    // A pixel that is not a number, or is brighter than the HDR scene can hold, drawn in one frame
+    // only: the frames after it are clean, so nothing the bounce light and the spell glow keep from
+    // frame to frame may carry it on (issue #620: it grew over the screen in black).
+    int failed = 0;
+    {
+        Buf halves = MakeBuf((size_t)sw * sh * 8), dot = MakeBuf(8);
+        Img hdr = MakeImg(VK_FORMAT_R16G16B16A16_SFLOAT, sw, sh, colorUse, VK_IMAGE_ASPECT_COLOR_BIT);
+        const d3post::Source scene = {hdr.image, hdr.view, hdr.format, sw, sh};
+        const d3post::Source d = {depth.image, depth.view, depth.format, sw, sh};
+        VkBufferImageCopy c = {};
+        c.imageSubresource = {VK_IMAGE_ASPECT_COLOR_BIT, 0, 0, 1};
+        c.imageExtent = {(uint32_t)sw, (uint32_t)sh, 1};
+        auto fill = [&]() {         // the plain picture: 0.25, 0.5 or 1 (exact in 16 bits)
+            uint16_t * h = reinterpret_cast<uint16_t *>(halves.mapped);
+            for (int i = 0; i < sw * sh * 4; i++) h[i] = i % 4 == 3 ? 0x3c00 : pixels.mapped[i] > 120 ? 0x3800 : 0x3400;
+        };
+        auto put = [&]() {
+            vkCmdCopyBufferToImage(cb, halves.buffer, hdr.image, VK_IMAGE_LAYOUT_GENERAL, 1, &c);
+            Layout(hdr.image, VK_IMAGE_ASPECT_COLOR_BIT, VK_IMAGE_LAYOUT_GENERAL, VK_IMAGE_LAYOUT_GENERAL);
+        };
+        upload();
+        BeginCb();
+        Layout(hdr.image, VK_IMAGE_ASPECT_COLOR_BIT, VK_IMAGE_LAYOUT_UNDEFINED, VK_IMAGE_LAYOUT_GENERAL);
+        SubmitCb();
+        struct Case { const char * name; uint16_t value; float bounce, glow; };
+        const Case cases[] = {{"NaN, bounce light", 0x7e00, 2.5f, 0}, {"infinity, bounce light", 0x7c00, 2.5f, 0},
+                              {"NaN, spell glow", 0x7e00, 0, 0.5f}, {"infinity, spell glow", 0x7c00, 0, 0.5f},
+                              {"NaN, both", 0x7e00, 2.5f, 0.5f}};
+        for (const Case & k : cases)
+        {
+            printf("16-bad-pixel: %s: bad pixels after each frame:", k.name);
+            int bad = 0;
+            fill();                 // drops what the case before it kept: that is used only once
+            BeginCb();
+            put();
+            d3post::SpellGlow none = {};
+            memcpy(none.proj, base.proj, sizeof none.proj);
+            none.width = sw;
+            none.height = sh;
+            none.strength = 1;
+            d3post::DrawBounceLight(cb, scene, hdr.view, d, none);
+            d3post::SpellGlowApply(cb, scene, hdr.view, d, none);
+            SubmitCb();
+            for (int f = 0; f < 12; f++)
+            {
+                d3post::SpellGlow gi = {}, gl = {};
+                memcpy(gi.proj, base.proj, sizeof gi.proj);
+                gi.width = sw;
+                gi.height = sh;
+                gl = gi;
+                gi.strength = k.bounce;
+                gl.strength = k.glow;
+                fill();
+                BeginCb();
+                put();              // the solid world
+                if (k.bounce > 0) d3post::DrawBounceLight(cb, scene, hdr.view, d, gi);
+                if (k.glow > 0) d3post::SpellGlowApply(cb, scene, hdr.view, d, gl);
+                if (f == 1)         // the see-through layers: one bad pixel, near the foot of a box
+                {
+                    VkBufferImageCopy one = c;
+                    const uint16_t value[4] = {k.value, k.value, k.value, 0x3c00};
+                    memcpy(dot.mapped, value, sizeof value);
+                    one.imageOffset = {sw * 37 / 100 / 2 * 2, sh * 63 / 100 / 2 * 2, 0};
+                    one.imageExtent = {1, 1, 1};
+                    vkCmdCopyBufferToImage(cb, dot.buffer, hdr.image, VK_IMAGE_LAYOUT_GENERAL, 1, &one);
+                    Layout(hdr.image, VK_IMAGE_ASPECT_COLOR_BIT, VK_IMAGE_LAYOUT_GENERAL, VK_IMAGE_LAYOUT_GENERAL);
+                }
+                if (k.glow > 0) d3post::SpellGlowCapture(cb, scene, d, gl);
+                if (k.bounce > 0) d3post::BounceLightDrawn(cb, scene, gi);
+                SubmitCb();
+                BeginCb();
+                vkCmdCopyImageToBuffer(cb, hdr.image, VK_IMAGE_LAYOUT_GENERAL, halves.buffer, 1, &c);
+                SubmitCb();
+                const uint16_t * h = reinterpret_cast<const uint16_t *>(halves.mapped);
+                bad = 0;
+                for (int i = 0; i < sw * sh; i++)
+                    bad += (h[i * 4] & 0x7c00) == 0x7c00 || (h[i * 4 + 1] & 0x7c00) == 0x7c00 || (h[i * 4 + 2] & 0x7c00) == 0x7c00;
+                printf(" %d", bad);
+            }
+            printf(bad ? " FAILED\n" : " ok\n");
+            failed += bad != 0;
+        }
+    }
+    return failed ? 1 : 0;
 }

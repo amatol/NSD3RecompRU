@@ -14,6 +14,10 @@ layout(location = 0) out vec4 result;
 
 float dist(float d) { return p.proj.w / (d - p.proj.z); }
 
+// As gi.frag's: not a number, below 0 and infinity taken out, so they never reach the blur.
+float sane(float v) { return v >= 0.0 ? min(v, 64.0) : 0.0; }
+vec3 sane(vec3 v) { return vec3(sane(v.r), sane(v.g), sane(v.b)); }
+
 void main()
 {
     vec2 uv = gl_FragCoord.xy / p.size.zw;         // over the 3D picture
@@ -25,7 +29,7 @@ void main()
         {
             // Each bilinear read averages 2x2 pixels: four cover the 4x4 this texel stands for.
             vec2 q = uv * p.scale.xy + (vec2(x, y) * 2.0 - 1.0) * texel;
-            e += max(texture(after, q).rgb - texture(before, q).rgb, vec3(0.0));
+            e += max(sane(texture(after, q).rgb) - sane(texture(before, q).rgb), vec3(0.0));
         }
     }
     e *= 0.25;

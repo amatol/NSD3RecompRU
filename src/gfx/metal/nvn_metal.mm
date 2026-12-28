@@ -4076,6 +4076,12 @@ const char * kGlowSource =
     "struct P { float4 proj, size, scale; };\n"
     "constexpr sampler kLinear(coord::normalized, filter::linear, address::clamp_to_edge);\n"
     "float dist(constant P & p, float d) { return p.proj.w / (d - p.proj.z); }\n"
+    // A colour that can be gathered: not a number, below 0 and infinity (which an HDR scene can hold)
+    // are taken out, or one such pixel would spread over the screen from frame to frame (issue #620).
+    // By its bits: fast maths may drop a comparison meant for them.
+    "float3 sane(float3 v) {\n"
+    "    return select(min(v, float3(64.0)), float3(0.0), as_type<uint3>(v) > uint3(0x7f800000u));\n"
+    "}\n"
     "fragment float4 emit_fragment(V v [[stage_in]], texture2d<float> after [[texture(0)]], depth2d<float> dt [[texture(1)]],\n"
     "                              texture2d<float> before [[texture(2)]], constant P & p [[buffer(0)]]) {\n"
     "    float2 uv = v.position.xy / p.size.zw;\n"
@@ -4083,7 +4089,7 @@ const char * kGlowSource =
     "    float3 e = float3(0.0);\n"
     "    for (int y = 0; y < 2; y++) for (int x = 0; x < 2; x++) {\n"
     "        float2 q = uv * p.scale.xy + (float2(x, y) * 2.0 - 1.0) * texel;\n"
-    "        e += max(after.sample(kLinear, q).rgb - before.sample(kLinear, q).rgb, float3(0.0));\n"
+    "        e += max(sane(after.sample(kLinear, q).rgb) - sane(before.sample(kLinear, q).rgb), float3(0.0));\n"
     "    }\n"
     "    e *= 0.25;\n"
     "    e *= smoothstep(0.06, 0.18, dot(e, float3(0.3, 0.59, 0.11)));\n"   // fog and faint wide layers left out
@@ -4193,9 +4199,9 @@ const char * kGlowSource =
     // off that ground's light. drawn: last frame's picture with those layers, half size (scale.x: there is
     // one); where it is much darker than the scene, its colour is the one taken.
     "float3 gicolor(texture2d<float> scene, texture2d<float> drawn, constant P & p, float2 px) {\n"
-    "    float3 s = scene.read(uint2(px)).rgb;\n"
+    "    float3 s = sane(scene.read(uint2(px)).rgb);\n"
     "    if (p.scale.x < 0.5) return s;\n"
-    "    float3 f = drawn.read(uint2(px) / 2).rgb;\n"
+    "    float3 f = sane(drawn.read(uint2(px) / 2).rgb);\n"
     "    const float3 luma = float3(0.299, 0.587, 0.114);\n"
     "    return mix(f, s, smoothstep(0.4, 0.7, dot(f, luma) / max(dot(s, luma), 1e-4)));\n"
     "}\n"
