@@ -110,7 +110,7 @@ class ChallengeRiftTests(unittest.TestCase):
 
     def test_rejects_missing_required_fields(self) -> None:
         data = make_synthetic_weekly(
-            make_synthetic_rift(tier=0, seed=0, boss=0, dungeon_finder=0, floor_count=0, time_ms=0),
+            make_synthetic_rift(tier=None, seed=0, boss=0, dungeon_finder=0, floor_count=0, time_ms=0),
             make_synthetic_hero(),
             None,
         )
@@ -228,6 +228,24 @@ class ChallengeRiftTests(unittest.TestCase):
             self.assertEqual(cr.main(["check", str(rift_dir)]), 0)
             self.assertEqual(cr.main(["decode", "weekly", str(first)]), 0)
             self.assertEqual(cr.main(["heroes", str(save_dir)]), 0)
+
+    def test_first_greater_rift_keeps_explicit_zero_depth(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            hero = root / "hero.dat"
+            account = root / "account.dat"
+            snapshot = root / "rift.dat"
+            weekly = root / "challengerift_01.dat"
+            hero.write_bytes(make_synthetic_hero())
+            account.write_bytes(make_synthetic_account())
+            snapshot.write_bytes(make_synthetic_rift(tier=0, pylon_count=0))
+            self.assertEqual(cr.main([
+                "make", "--raw-save", "--hero", str(hero), "--account", str(account),
+                "--snapshot", str(snapshot), "--out", str(weekly),
+            ]), 0)
+            errors, summary = cr.validate_weekly(self.schema, weekly.read_bytes())
+            self.assertEqual(errors, [])
+            self.assertEqual(summary["tier"], 0)
 
     def test_snapshot_make_with_overrides(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:

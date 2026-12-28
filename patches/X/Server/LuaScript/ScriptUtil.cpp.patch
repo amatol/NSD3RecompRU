@@ -1,5 +1,20 @@
 # Patches to the decomp's src/X/Server/LuaScript/ScriptUtil.cpp (docs/PATCHES.md).
 
+# QuestShowTieredRiftEndScreen has both the final time and the actual success flag.
+# The TRUE passed to PlayerSendRiftEndScreenInfo below is unconditional.
+@@ patch mod
+@@ find
+            NephalemRiftManager::PlayerSendRiftEndScreenInfo(*ptPlayer, TRUE, nTotalTimeMS, nRiftDepth, tReward, ChallengeRift::RewardScreenInfo());
+@@ replace
+            if (d3_mod_on("challenge_recorder") && bFinishedInTime && !GameIsWeeklyChallenge() &&
+                NephalemRiftManager::RiftPlayerCount() == 1 && NephalemRiftManager::IsTieredRiftActive())
+            {
+                void D3ModRecordRift(uint32, int32);
+                D3ModRecordRift(nRiftDepth, nTotalTimeMS);
+            }
+            NephalemRiftManager::PlayerSendRiftEndScreenInfo(*ptPlayer, TRUE, nTotalTimeMS, nRiftDepth, tReward, ChallengeRift::RewardScreenInfo());
+@@ end
+
 # Desktop Lua aliases retired crafter names to INVALID.
 @@ patch port
 @@ when D3_NO_SWITCH

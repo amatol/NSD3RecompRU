@@ -527,8 +527,8 @@ def validate_weekly(schema: Schema, data: bytes) -> tuple[list[str], dict[str, o
             time_ms=time_ms if isinstance(time_ms, int) and time_ms > 0 else (time_s * 1000 if isinstance(time_s, int) and time_s > 0 else None),
         )
 
-        if not isinstance(tier, int) or tier <= 0:
-            errors.append("missing or invalid rift_tier (must be > 0)")
+        if not isinstance(tier, int) or tier < 0:
+            errors.append("missing or invalid rift_tier (must be >= 0)")
         if not isinstance(seed, int) or seed == 0:
             errors.append("missing or zero rift_seed")
         if not isinstance(boss, int) or boss <= 0:
@@ -800,8 +800,8 @@ def resolve_output_path(out_arg: str | None, game_dir: Path | None) -> Path:
 
 
 def cmd_make(schema: Schema, args: argparse.Namespace) -> int:
-    if args.tier is not None and args.tier <= 0:
-        raise SystemExit(f"invalid --tier {args.tier}: must be > 0")
+    if args.tier is not None and args.tier < 0:
+        raise SystemExit(f"invalid --tier {args.tier}: must be >= 0")
     if args.time_ms is not None and args.time_ms <= 0:
         raise SystemExit(f"invalid --time-ms {args.time_ms}: must be > 0")
     if not args.snapshot and (
@@ -893,7 +893,7 @@ def build_parser() -> argparse.ArgumentParser:
     )
     p_mk.add_argument("--game-dir", type=Path, default=None, help="game folder for default rift_data output")
     p_mk.add_argument("--snapshot", type=Path, default=None, help="recorded RiftSnapshot protobuf file")
-    p_mk.add_argument("--tier", type=int, default=None, help="Greater Rift tier (> 0)")
+    p_mk.add_argument("--tier", type=int, default=None, help="internal tier (0 for Greater Rift 1)")
     p_mk.add_argument("--seed", type=lambda s: int(s, 0), default=None, help="rift seed (non-zero)")
     p_mk.add_argument("--boss", type=lambda s: int(s, 0), default=None, help="rift guardian actor SNO")
     p_mk.add_argument("--dungeon-finder", type=lambda s: int(s, 0), default=None, help="dungeon finder SNO")
