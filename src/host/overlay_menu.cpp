@@ -296,6 +296,7 @@ struct Row
 
 struct Page
 {
+    std::string key;          // stable name (English), used to keep the page chosen across reloads
     std::string name, file;   // file: the menu file it came from, or empty for the built-in ones
     std::string section;      // the heading it is listed under
     int indent = 0;           // a sub-page of the page above it, listed further in
@@ -344,12 +345,14 @@ std::string MenuFolder()
 }
 
 // A page of settings rows (mod_rows.h); game: also the game thread's rows for that page.
+// section and name are English keys: the page's key stays stable in any language.
 template <size_t N>
 Page & AddBuiltIn(const char * section, const char * name, const char * const (&rows)[N][3], int indent = 0, int game = -1)
 {
     Page page;
-    page.name = name;
-    page.section = section;
+    page.key = std::string(section) + "/" + name;
+    page.name = D3UiLocalize(name);
+    page.section = D3UiLocalize(section);
     page.indent = indent;
     page.game = game;
     const char * heading = nullptr;
@@ -357,7 +360,7 @@ Page & AddBuiltIn(const char * section, const char * name, const char * const (&
     {
         for (const auto & h : kHeadings)
         {
-            if (page.name == D3UiLocalize(h.page) && strcmp(rows[i][0], h.before) == 0)
+            if (strcmp(name, h.page) == 0 && strcmp(rows[i][0], h.before) == 0)
             {
                 heading = D3UiLocalize(h.heading);
             }
@@ -398,7 +401,8 @@ void AddGame(const char * name, int game)
         return;
     }
     Page page;
-    page.name = name;
+    page.key = std::string("Options/") + name;
+    page.name = D3UiLocalize(name);
     page.section = D3UiLocalize("Options");
     page.game = game;
     g_pages.push_back(page);
@@ -413,6 +417,7 @@ void AddScripts()
         return;
     }
     Page page;
+    page.key = "Extras/Scripts (beta)";
     page.name = D3UiLocalize("Scripts (beta)");
     page.scripts = true;
     page.section = D3UiLocalize("Extras");
@@ -476,6 +481,7 @@ void AddPage(const Json & j, const std::string & file)
     {
         page.name = file;
     }
+    page.key = "Menu files/" + file + "/" + page.name;
     const Json * rows = j.Get("rows");
     if (!rows || rows->kind != Json::ARR)
     {
@@ -557,10 +563,11 @@ void LoadFile(const std::string & path, const std::string & name)
     }
 }
 
-// A page's name with its section: two sections have a Gameplay page.
+// A page's stable key: two sections have a Gameplay page, and translated names change with
+// the text language.
 std::string Key(const Page & page)
 {
-    return page.section + "/" + page.name;
+    return page.key.empty() ? page.section + "/" + page.name : page.key;
 }
 
 // The built-in pages and every menu file, read again (each time the menu opens, and with
@@ -574,30 +581,31 @@ void Load()
     // (with the rows the mods add to Video and Multiplayer), then the controls, then the Mods
     // pages, sub-pages listed under the page that opens them.
     using namespace D3GameOptions;
-    AddGame(D3UiLocalize("Gameplay"), GAMEPLAY);
-    AddBuiltIn(D3UiLocalize("Options"), D3UiLocalize("Video"), kD3ModVideoRows, 0, VIDEO).gameHeading = D3UiLocalize("Brightness and subtitles");
-    AddGame(D3UiLocalize("Sound"), SOUND);
-    AddBuiltIn(D3UiLocalize("Options"), D3UiLocalize("Multiplayer"), kD3ModMultiplayerRows, 0, MULTIPLAYER).gameHeading = D3UiLocalize("Matchmaking");
-    AddBuiltIn(D3UiLocalize("Controls"), D3UiLocalize("Controller"), kD3ModControllerRows, 0, CONTROLLER);  // Mods: Controls
-    AddBuiltIn(D3UiLocalize("Controls"), D3UiLocalize("Keyboard and mouse"), kD3ModKeyboardMouseRows, 0, KEYS).gameFirst = false;
-    AddBuiltIn(D3UiLocalize("Controls"), D3UiLocalize("Auto-cast skills"), kD3ModAutoCastRows);
-    AddBuiltIn(D3UiLocalize("Mods"), D3UiLocalize("Gameplay"), kD3ModGameplayRows);
-    AddBuiltIn(D3UiLocalize("Mods"), D3UiLocalize("Loot Filter"), kD3ModLootRows);  // and the wishlist, overlay_loot.cpp
-    AddBuiltIn(D3UiLocalize("Mods"), D3UiLocalize("World and events"), kD3ModWorldRows);
-    AddBuiltIn(D3UiLocalize("Mods"), D3UiLocalize("Nephalem Rift maps"), kD3ModNephalemMapRows, 1);  // issue 507
-    AddBuiltIn(D3UiLocalize("Mods"), D3UiLocalize("Greater Rift maps"), kD3ModGreaterMapRows, 1);
-    AddBuiltIn(D3UiLocalize("Mods"), D3UiLocalize("Looks"), kD3ModLooksRows);
-    AddBuiltIn(D3UiLocalize("Mods"), D3UiLocalize("Classes: Crusader"), kD3ModCrusaderRows);
-    AddBuiltIn(D3UiLocalize("Mods"), D3UiLocalize("Accessibility"), kD3ModAccessibilityRows);
-    AddBuiltIn(D3UiLocalize("Mods"), D3UiLocalize("User Interface"), kD3ModHudRows);
-    AddBuiltIn(D3UiLocalize("Mods"), D3UiLocalize("Buff Countdown"), kD3ModBuffRows, 1);
-    AddBuiltIn(D3UiLocalize("Mods"), D3UiLocalize("Status"), kD3ModStatusRows, 1);
-    AddBuiltIn(D3UiLocalize("Mods"), D3UiLocalize("Item Labels"), kD3ModItemLabelRows, 1);
-    AddBuiltIn(D3UiLocalize("Mods"), D3UiLocalize("Item Label Options"), kD3ModItemFilterRows, 2);
-    AddBuiltIn(D3UiLocalize("Mods"), D3UiLocalize("Map Overlay"), kD3ModMapOverlayRows, 1);
-    AddBuiltIn(D3UiLocalize("Mods"), D3UiLocalize("Experimental"), kD3ModExperimentalRows);
+    AddGame("Gameplay", GAMEPLAY);
+    AddBuiltIn("Options", "Video", kD3ModVideoRows, 0, VIDEO).gameHeading = D3UiLocalize("Brightness and subtitles");
+    AddGame("Sound", SOUND);
+    AddBuiltIn("Options", "Multiplayer", kD3ModMultiplayerRows, 0, MULTIPLAYER).gameHeading = D3UiLocalize("Matchmaking");
+    AddBuiltIn("Controls", "Controller", kD3ModControllerRows, 0, CONTROLLER);  // Mods: Controls
+    AddBuiltIn("Controls", "Keyboard and mouse", kD3ModKeyboardMouseRows, 0, KEYS).gameFirst = false;
+    AddBuiltIn("Controls", "Auto-cast skills", kD3ModAutoCastRows);
+    AddBuiltIn("Mods", "Gameplay", kD3ModGameplayRows);
+    AddBuiltIn("Mods", "Loot Filter", kD3ModLootRows);  // and the wishlist, overlay_loot.cpp
+    AddBuiltIn("Mods", "World and events", kD3ModWorldRows);
+    AddBuiltIn("Mods", "Nephalem Rift maps", kD3ModNephalemMapRows, 1);  // issue 507
+    AddBuiltIn("Mods", "Greater Rift maps", kD3ModGreaterMapRows, 1);
+    AddBuiltIn("Mods", "Looks", kD3ModLooksRows);
+    AddBuiltIn("Mods", "Classes: Crusader", kD3ModCrusaderRows);
+    AddBuiltIn("Mods", "Accessibility", kD3ModAccessibilityRows);
+    AddBuiltIn("Mods", "User Interface", kD3ModHudRows);
+    AddBuiltIn("Mods", "Buff Countdown", kD3ModBuffRows, 1);
+    AddBuiltIn("Mods", "Status", kD3ModStatusRows, 1);
+    AddBuiltIn("Mods", "Item Labels", kD3ModItemLabelRows, 1);
+    AddBuiltIn("Mods", "Item Label Options", kD3ModItemFilterRows, 2);
+    AddBuiltIn("Mods", "Map Overlay", kD3ModMapOverlayRows, 1);
+    AddBuiltIn("Mods", "Experimental", kD3ModExperimentalRows);
     {
         Page stats;  // no rows: overlay_stats.cpp draws it (issue 442)
+        stats.key = "Extras/Statistics";
         stats.name = D3UiLocalize("Statistics");
         stats.section = D3UiLocalize("Extras");
         g_pages.push_back(stats);
@@ -1003,11 +1011,11 @@ void DrawPage(const Page & page)
     {
         DrawGameRows(page.game);
     }
-    if (page.file.empty() && page.name == D3UiLocalize("Loot Filter"))
+    if (page.key == "Mods/Loot Filter")
     {
         D3OverlayLootWishlist();
     }
-    if (page.file.empty() && page.name == D3UiLocalize("Statistics"))
+    if (page.key == "Extras/Statistics")
     {
         D3OverlayStats();
     }
@@ -1017,12 +1025,16 @@ void DrawPage(const Page & page)
 
 void D3OverlayMenu(bool & open)
 {
-    // Opened again (no frame drawn last time): read the menu files, which may have changed.
+    // Opened again (no frame drawn last time), or the text language changed: rebuild the
+    // translated page and row names, and read the menu files, which may have changed.
     static int s_lastFrame = -10;
-    if (ImGui::GetFrameCount() != s_lastFrame + 1)
+    static std::string s_language;
+    const char * language = D3UiLanguageCode();
+    if (s_language != language || ImGui::GetFrameCount() != s_lastFrame + 1)
     {
         WriteExample();
         Load();
+        s_language = language;
     }
     s_lastFrame = ImGui::GetFrameCount();
 

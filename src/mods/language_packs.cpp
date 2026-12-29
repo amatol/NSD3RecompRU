@@ -67,10 +67,12 @@ bool D3TextLocaleInstalled(const char * code)
 #endif
 }
 
-// The language of the game's text (its code, as jpJP), for the overlay menu's fonts.
+// The language of the game's text (its code, as jpJP), for the overlay menu's fonts and
+// the mods' localization. GetStringDisplayLocale() is the Text Language chosen in Options
+// (applied with SetStringDisplayLocale); GetCurrentLocale() is only the copy's own locale.
 const char * D3TextLanguage()
 {
-    return XLocaleToString(UnicodeText::GetCurrentLocale());
+    return XLocaleToString(UnicodeText::GetStringDisplayLocale());
 }
 
 // True (after saying so) when `eLocale`, picked in Options as the text (`text`) or spoken

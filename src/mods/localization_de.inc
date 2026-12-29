@@ -968,6 +968,7 @@
     D3UI("guests", "Gäste"),
     D3UI("larger", "Größer"),
     D3UI("largest", "Am größten"),
+    D3UI("leave", "Liegen lassen"),
     D3UI("light", "Hell"),
     D3UI("medium", "Mittel"),
     D3UI("native", "Nativ"),

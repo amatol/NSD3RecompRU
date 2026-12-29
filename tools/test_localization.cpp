@@ -105,6 +105,13 @@ static void CheckLanguage(const char * code, const char * window, const char * c
     Check(strcmp(D3UiLocalize("An untranslated key"), "An untranslated key") == 0, code);
 }
 
+static void CheckLeave(const char * code, const char * leave)
+{
+    g_language = code;
+    Check(strcmp(D3UiLocalize("leave"), leave) == 0, code);
+    Check(strcmp(D3UiLocalizeValue("loot_grey", "leave"), leave) == 0, code);
+}
+
 int main()
 {
     Check(strcmp(D3UiLanguageCode(), "ruRU") == 0, "Russian language code");
@@ -169,6 +176,16 @@ int main()
                   " A temporada %d termina em %d dia%s.", "{icon:bullet} Adicionar uma nova propriedade", "Pacote PS4");
     CheckLanguage("plPL", "Okno i liczba klatek na sekundę", "Zamknij", "Blisko", "Stałe poziomy potworów",
                   " Sezon %d: pozostało %d dzień/dni.", "{icon:bullet} Dodaj nową właściwość", "Pakiet PS4");
+
+    CheckLeave("enGB", "leave");
+    CheckLeave("ruRU", "Оставлять");
+    CheckLeave("deDE", "Liegen lassen");
+    CheckLeave("frFR", "Laisser");
+    CheckLeave("esES", "Dejar");
+    CheckLeave("esMX", "Dejar");
+    CheckLeave("itIT", "Lascia");
+    CheckLeave("ptBR", "Deixar");
+    CheckLeave("plPL", "Zostaw");
 
     g_language = "jaJP";
     Check(strcmp(D3UiLocalize("Mods"), "Mods") == 0, "Other language falls back to English");

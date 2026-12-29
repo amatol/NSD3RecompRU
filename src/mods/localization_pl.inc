@@ -968,6 +968,7 @@
     D3UI("guests", "Goście"),
     D3UI("larger", "Większy"),
     D3UI("largest", "Największy"),
+    D3UI("leave", "Zostaw"),
     D3UI("light", "Jasny"),
     D3UI("medium", "Średni"),
     D3UI("native", "Natywny"),
